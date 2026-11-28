@@ -10940,153 +10940,77 @@ function _rkpGraficoModulosPDF(comHist){
 }
 
 // ═══ ABA FENO: histórico de feno por lote e pasto ═══
+// nov/2026: Feno — resumo de 30 dias por lote (kg/cab/dia de verdade, 1 rolo a cada X dias), pasto pelo histórico, PDF no padrão GPL
+function _fenoDados(){
+  function _br(iso){ return iso&&iso.length>=10 ? iso.substring(8,10)+'/'+iso.substring(5,7)+'/'+iso.substring(0,4) : (iso||''); }
+  function _nm(x){ return String(x||'').replace(/\s*\(\d+\s*animais\)\s*$/i,'').trim(); }
+  var movs=(S.rT||[]).filter(function(r){return r.tipo==='mudanca_pasto'&&!r._apagado;}).map(function(r){return {lote:_nm(r.lote), dt:(r.dt||r.ts||'').substring(0,10), dest:r.destino};})
+    .sort(function(a,b){return a.dt.localeCompare(b.dt);});
+  function pastoEm(lote,dt){ var u=null; movs.forEach(function(m){ if(m.lote===lote&&m.dt&&m.dt<=dt) u=m; }); if(!u||!u.dest) return '';
+    var id; try{ id=_feedNormArea(u.dest); }catch(e){ id=u.dest; } var a=MAPA_AREAS.find(function(x){return x.id===id;}); return a?a.label:String(u.dest); }
+  var tr=(S.mFeno||[]).filter(function(m){return m&&m.mov==='saida'&&m.lote;}).map(function(m){
+    var ln=_nm(m.lote), dt=(m.dt||'').substring(0,10);
+    return {lote:ln, kg:(parseFloat(m.kg)||0), q:(parseFloat(m.q)||0), tipo:(m.tipo||''), pasto:(m.pasto||pastoEm(ln,dt)), dt:dt, br:_br(dt)};
+  }).sort(function(a,b){return b.dt.localeCompare(a.dt);});
+  var i30=_psAddDia(TD,-29), porLote={};
+  tr.forEach(function(r){ (porLote[r.lote]=porLote[r.lote]||[]).push(r); });
+  var atuais=(S.LOTES||[]).map(function(l){return l.nome;});
+  var lotes=Object.keys(porLote).map(function(ln){
+    var t=porLote[ln], lo=(S.LOTES||[]).find(function(l){return l.nome===ln;})||{}, cab=+lo.qtd||0;
+    var t30=t.filter(function(r){return r.dt>=i30;}), kg30=0, rol30=0, cus30=0, kgT=0, rolT=0, cusT=0;
+    var ini=t[t.length-1].dt, d30=Math.max(1,Math.min(30,_consumoDias(ini>i30?ini:i30,TD)+1));
+    t.forEach(function(r){ var f=(S.FENO||{})[r.tipo]||{}; var cu=r.kg*(parseFloat(f.vkg)||0); kgT+=r.kg; rolT+=r.q||1; cusT+=cu; if(r.dt>=i30){ kg30+=r.kg; rol30+=r.q||1; cus30+=cu; } });
+    return {lote:ln, cab:cab, atual:atuais.indexOf(ln)>=0, tratos:t, kg30:kg30, rol30:rol30, d30:d30, cus30:cus30,
+      kgCabDia:(cab>0&&kg30>0)?kg30/cab/d30:0, cadaDias:rol30>0?Math.round(d30/rol30):0, kgT:kgT, rolT:rolT, cusT:cusT, ini:_br(ini)};
+  }).sort(function(a,b){ if(a.atual!==b.atual) return a.atual?-1:1; return a.lote.localeCompare(b.lote,'pt',{numeric:true}); });
+  return {lotes:lotes, total:tr.length, kgGeral:tr.reduce(function(a,r){return a+r.kg;},0)};
+}
+function _fenoCardHTML(L, tudo){
+  var box=function(v,l){ return '<div style="flex:1;background:#E8F5E9;border-radius:8px;padding:7px 4px;text-align:center"><div style="font-size:15px;font-weight:900;color:#1B5E20;line-height:1.1">'+v+'</div><div style="font-size:9px;color:#5f6b5f;margin-top:2px">'+l+'</div></div>'; };
+  var th='padding:5px 4px;font-size:10px;color:#666;font-weight:700;text-align:left;border-bottom:2px solid #1B5E20';
+  var td='padding:5px 4px;font-size:12px;border-bottom:1px solid #eef0ec';
+  var lin=(tudo?L.tratos:L.tratos.slice(0,6)).map(function(r){ return '<tr><td style="'+td+'">'+r.br.substring(0,5)+(tudo?'/'+r.br.substring(8,10):'')+'</td><td style="'+td+'">'+(r.pasto||'—')+'</td><td style="'+td+'">'+(r.q||1)+'</td><td style="'+td+';text-align:right">'+_kgBR(r.kg)+' kg</td></tr>'; }).join('');
+  return '<div class="card" style="margin-bottom:10px;padding:12px;break-inside:avoid">'
+    +'<div style="display:flex;justify-content:space-between;align-items:baseline"><div style="font-size:14px;font-weight:800;color:#1B5E20">'+L.lote+'</div><div style="font-size:11px;color:#666">'+(L.cab?L.cab+' cab':'')+'</div></div>'
+    +'<div style="font-size:10px;color:#777;margin:6px 0 3px">Últimos '+L.d30+' dias</div>'
+    +(L.rol30>0
+      ? '<div style="display:flex;gap:6px">'+box(L.rol30+(L.rol30===1?' rolo':' rolos'),_kgBR(L.kg30)+' kg')+box(L.kgCabDia>0?String(L.kgCabDia.toFixed(2)).replace('.',',')+' kg':'—','por cab/dia')+box(L.cadaDias>0?L.cadaDias+(L.cadaDias===1?' dia':' dias'):'—','1 rolo a cada')+(L.cus30>0?box(_rsBR(L.cus30),'no período'):'')+'</div>'
+      : '<div style="font-size:12px;color:#888">Sem feno nos últimos 30 dias.</div>')
+    +'<table style="width:100%;border-collapse:collapse;margin-top:8px"><tr><th style="'+th+'">Dia</th><th style="'+th+'">Pasto</th><th style="'+th+'">Rolos</th><th style="'+th+';text-align:right">kg</th></tr>'+lin+'</table>'
+    +'<div style="font-size:10px;color:#777;margin-top:5px">Desde '+L.ini+': '+L.rolT+(L.rolT===1?' rolo':' rolos')+' · '+_kgBR(L.kgT)+' kg'+(L.cusT>0?' · '+_rsBR(L.cusT):'')
+    +(!tudo&&L.tratos.length>6?' · <a href="#" onclick="window._fenoTudo=1;rHistFeno();return false" style="color:#2E7D32;font-weight:700">ver todas ›</a>':'')+'</div>'
+    +'</div>';
+}
 function rHistFeno(){
   var el=document.getElementById('htab-feno-content');
   if(!el) return;
-  function _br(iso){ return iso&&iso.length>=10 ? iso.substring(8,10)+'/'+iso.substring(5,7)+'/'+iso.substring(0,4) : (iso||''); }
-
-  var tratosFeno=(S.mFeno||[]).filter(function(m){return m&&m.mov==='saida'&&m.lote;}).map(function(m){
-    return {lote:m.lote, kg_feno:(parseFloat(m.kg)||0), qtd_unid:(parseFloat(m.q)||0), tipo_feno:(m.tipo||''), pasto:(m.pasto||''), dt:(m.dt||'')};
-  });
-  tratosFeno.sort(function(a,b){return (b.dt||'').localeCompare(a.dt||'');});
-
-  var out='<div style="margin:4px 0 10px">'
-    +'<div style="display:flex;justify-content:space-between;align-items:center">'
-    +'<div style="font-size:15px;font-weight:800;color:#33691E">Histórico de Feno</div>'
-    +'<button onclick="gerarPDFFeno()" style="padding:6px 12px;background:#33691E;color:#fff;border:none;border-radius:8px;font-size:11px;font-weight:700;cursor:pointer;display:flex;align-items:center;gap:4px">'
-    +'<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>PDF</button>'
-    +'</div>'
-    +'<div style="font-size:12px;color:#777;margin-top:2px">Feno fornecido por lote, pasto e data</div></div>';
-
-  if(!tratosFeno.length){
-    el.innerHTML=out+'<div class="card" style="padding:16px;text-align:center;color:#888;font-size:13px">Nenhum trato de feno registrado ainda.</div>';
-    return;
-  }
-
-  // Agrupar por lote
-  var porLote={};
-  tratosFeno.forEach(function(r){
-    var ln=String(r.lote||'').replace(/\s*\(\d+\s*animais\)\s*$/i,'').trim();
-    if(!porLote[ln]) porLote[ln]=[];
-    porLote[ln].push(r);
-  });
-
-  out+=Object.keys(porLote).sort().map(function(ln){
-    var tratos=porLote[ln];
-    var kgTotal=tratos.reduce(function(a,r){return a+(parseFloat(r.kg_feno)||0);},0);
-    var lote=(S.LOTES||[]).find(function(l){return l.nome===ln;});
-    var cab=lote?lote.qtd:0;
-    var linhas=tratos.slice(0,10).map(function(r){
-      var kg=parseFloat(r.kg_feno)||0;
-      var unid=parseFloat(r.qtd_unid)||0;
-      var tipo=r.tipo_feno||'—';
-      var pasto=r.pasto||r.sit||'—';
-      var fenEnt=S.FENO&&S.FENO[tipo]?S.FENO[tipo]:{u:'un',vkg:0};
-      var custo=kg*(fenEnt.vkg||0);
-      var gCab=cab>0&&kg>0?Math.round(kg/cab*1000):0;
-      return '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;border-bottom:1px solid #f0f0f0">'
-        +'<div>'
-        +'<div style="font-size:12px;font-weight:700;color:#33691E">'+_br((r.dt||'').substring(0,10))+'</div>'
-        +'<div style="font-size:11px;color:#666">'+tipo+(unid?' · '+unid+' '+(fenEnt.u||'un'):'')+(pasto!=='—'?' · '+pasto:'')+'</div>'
-        +(gCab>0?'<div style="font-size:10px;color:#888">'+_kgBR(gCab)+' g/cab/dia</div>':'')
-        +'</div>'
-        +'<div style="text-align:right">'
-        +'<div style="font-size:13px;font-weight:800;color:#33691E">'+_kgBR(kg)+' kg</div>'
-        +(custo>0?'<div style="font-size:10px;color:#C62828">'+_rsBR(custo)+'</div>':'')
-        +'</div></div>';
-    }).join('');
-    return '<div class="card" style="margin-bottom:8px">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
-      +'<div style="font-size:14px;font-weight:800;color:#1B5E20">'+ln+(cab?' <span style="font-size:11px;color:#888;font-weight:400">'+cab+' animais</span>':'')+'</div>'
-      +'<div style="font-size:12px;color:#33691E;font-weight:700">'+_kgBR(kgTotal)+' kg total</div>'
-      +'</div>'+linhas+'</div>';
-  }).join('');
-
+  var D=_fenoDados();
+  var out='<div style="margin:4px 0 10px"><div style="font-size:15px;font-weight:800;color:#1B5E20">Feno</div>'
+    +'<div style="font-size:12px;color:#777;margin-top:2px">Quanto feno cada lote recebeu e em que pasto estava</div></div>'
+    +'<button onclick="gerarPDFFeno()" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:11px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px">PDF do feno</button>';
+  if(!D.lotes.length){ el.innerHTML=out+'<div class="card" style="padding:16px;text-align:center;color:#888;font-size:13px">Nenhum trato de feno registrado ainda.</div>'; return; }
+  out+=D.lotes.map(function(L){ return _fenoCardHTML(L, !!window._fenoTudo); }).join('')
+    +'<div style="font-size:10px;color:#888;margin:4px 2px 10px">kg por cab/dia = kg de feno dos últimos 30 dias ÷ cabeças ÷ dias. O pasto vem do histórico de mudança de pasto (onde o lote estava naquele dia).</div>';
   el.innerHTML=out;
 }
-
 function gerarPDFFeno(){
-  var faz=(CU&&CU.faz)||Object.keys(S.FAZ||{})[0]||'Fazenda Estrela';
-  var dtHoje=new Date().toLocaleDateString('pt-BR');
-  var tratosFeno=(S.mFeno||[]).filter(function(m){return m&&m.mov==='saida'&&m.lote;}).map(function(m){
-    return {lote:m.lote, kg_feno:(parseFloat(m.kg)||0), qtd_unid:(parseFloat(m.q)||0), tipo_feno:(m.tipo||''), pasto:(m.pasto||''), dt:(m.dt||'')};
-  });
-  tratosFeno.sort(function(a,b){return (b.dt||'').localeCompare(a.dt||'');});
-  function _br(iso){ return iso&&iso.length>=10 ? iso.substring(8,10)+'/'+iso.substring(5,7)+'/'+iso.substring(0,4) : (iso||''); }
-
-  // Agrupar por lote
-  var porLote={};
-  tratosFeno.forEach(function(r){
-    var ln=String(r.lote||'').replace(/\s*\(\d+\s*animais\)\s*$/i,'').trim();
-    if(!porLote[ln]) porLote[ln]=[];
-    porLote[ln].push(r);
-  });
-
-  var corpo=Object.keys(porLote).sort().map(function(ln){
-    var tratos=porLote[ln];
-    var kgTotal=tratos.reduce(function(a,r){return a+(parseFloat(r.kg_feno)||0);},0);
-    var custoTotal=tratos.reduce(function(a,r){
-      var kg=parseFloat(r.kg_feno)||0;
-      var tipo=r.tipo_feno||'';
-      var fenEnt=S.FENO&&S.FENO[tipo]?S.FENO[tipo]:{vkg:0};
-      return a+kg*(fenEnt.vkg||0);
-    },0);
-    var lote=(S.LOTES||[]).find(function(l){return l.nome===ln;});
-    var cab=lote?lote.qtd:0;
-    var linhas=tratos.map(function(r){
-      var kg=parseFloat(r.kg_feno)||0;
-      var unid=parseFloat(r.qtd_unid)||0;
-      var tipo=r.tipo_feno||'—';
-      var pasto=r.pasto||r.sit||'—';
-      var fenEnt=S.FENO&&S.FENO[tipo]?S.FENO[tipo]:{u:'un',vkg:0};
-      var custo=kg*(fenEnt.vkg||0);
-      var gCab=cab>0&&kg>0?Math.round(kg/cab*1000):0;
-      return '<tr>'
-        +'<td style="padding:5px 8px">'+_br((r.dt||'').substring(0,10))+'</td>'
-        +'<td style="padding:5px 8px">'+tipo+(unid?' ('+unid+' '+(fenEnt.u||'un')+')':'')+'</td>'
-        +'<td style="padding:5px 8px;text-align:center">'+pasto+'</td>'
-        +'<td style="padding:5px 8px;text-align:right;font-weight:700">'+_kgBR(kg)+' kg</td>'
-        +'<td style="padding:5px 8px;text-align:center;color:#888">'+(gCab>0?_kgBR(gCab)+' g':'—')+'</td>'
-        +'<td style="padding:5px 8px;text-align:right;color:#C62828">'+(custo>0?_rsBR(custo):'—')+'</td>'
-        +'</tr>';
-    }).join('');
-    return '<div style="background:#fff;border-radius:10px;padding:12px;margin-bottom:10px;box-shadow:0 2px 6px rgba(0,0,0,.07)">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
-      +'<div style="font-size:14px;font-weight:900;color:#1B5E20">'+ln+(cab?' · '+cab+' animais':'')+'</div>'
-      +'<div style="font-size:12px;color:#33691E;font-weight:700">'+_kgBR(kgTotal)+' kg'+(custoTotal>0?' · '+_rsBR(custoTotal):'')+'</div>'
-      +'</div>'
-      +'<table style="width:100%;border-collapse:collapse;font-size:11px">'
-      +'<thead><tr style="background:#E8F5E9"><th style="padding:5px 8px;text-align:left">Data</th><th style="padding:5px 8px;text-align:left">Tipo</th><th style="padding:5px 8px;text-align:center">Pasto</th><th style="padding:5px 8px;text-align:right">Kg</th><th style="padding:5px 8px;text-align:center">g/cab/dia</th><th style="padding:5px 8px;text-align:right">Custo</th></tr></thead>'
-      +'<tbody>'+linhas+'</tbody></table></div>';
-  }).join('');
-
-  var kgGeral=tratosFeno.reduce(function(a,r){return a+(parseFloat(r.kg_feno)||0);},0);
-
+  var D=_fenoDados();
+  if(!D.lotes.length){ alert('Nenhum trato de feno registrado ainda.'); return; }
+  var faz=(CU&&CU.fs&&CU.fs[0])?CU.fs[0]:(Object.keys(S.FAZ||{})[0]||'');
   var w=window.open('','_blank');
-  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Relatório de Feno — GPL</title>'
-    +'<style>*{box-sizing:border-box}body{font-family:Arial,sans-serif;padding:16px;color:#222;background:#eef1ec;max-width:860px;margin:0 auto}'
-    +'@media print{button{display:none}body{background:#fff}}</style></head><body>'
-    +'<div style="display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#33691E,#558B2F);border-radius:12px;padding:14px 18px;color:#fff;margin-bottom:12px">'
-    +'<img src="'+LOGO_GPL_ESC+'" style="height:44px;width:auto;flex-shrink:0">'
-    +'<div><div style="font-size:10px;letter-spacing:2px;opacity:.8;font-weight:700">GESTÃO PECUÁRIA LUCRATIVA</div>'
-    +'<div style="font-size:18px;font-weight:900;margin-top:1px">Relatório de Feno</div>'
-    +'<div style="font-size:10px;opacity:.8;margin-top:2px">'+faz+' · '+dtHoje+'</div></div></div>'
-    +'<div style="background:#fff;border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:11px;color:#555">'
-    +'Total fornecido: <b>'+_kgBR(kgGeral)+' kg</b> em '+tratosFeno.length+' trato'+(tratosFeno.length!==1?'s':'')+'</div>'
-    +corpo
-    +'<button onclick="window.print()" style="background:#33691E;color:#fff;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-top:10px">Imprimir / Salvar PDF</button>'
-    +'</body></html>');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Feno — GPL</title>'
+    +'<style>*{box-sizing:border-box}body{font-family:Arial,"Segoe UI",Roboto,system-ui,sans-serif;padding:20px;color:#222;background:#eef1ec;max-width:900px;margin:0 auto}'
+    +'.card{background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.07)}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}@media(max-width:620px){.grid2{grid-template-columns:1fr}}'
+    +_pdfTimbreCss()+'@media print{button{display:none!important}body{background:#fff}}</style></head><body>'
+    +_pdfTimbre('Feno', new Date().toLocaleDateString('pt-BR'), faz)
+    +'<div class="card" style="padding:10px 14px;margin:12px 0;font-size:12px;color:#555">Total fornecido: <b>'+_kgBR(D.kgGeral)+' kg</b> em '+D.total+' trato'+(D.total!==1?'s':'')+'</div>'
+    +'<div class="grid2">'+D.lotes.map(function(L){ return _fenoCardHTML(L,true); }).join('')+'</div>'
+    +'<p style="font-size:10px;color:#666;margin-top:10px">kg por cab/dia = kg de feno dos últimos 30 dias ÷ cabeças ÷ dias. O pasto vem do histórico de mudança de pasto.</p>'
+    +'<button onclick="window.print()" style="background:#1B5E20;color:#fff;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-top:12px">Imprimir / Salvar PDF</button>'
+    +_pdfRodape()+'</body></html>');
   w.document.close();
   setTimeout(function(){try{w.print();}catch(e){}},400);
 }
-
-
-// ═══════════════════════════════════════════════════════════════
-// PASTO POR SAFRA / ESTAÇÃO — compara águas × seca ano a ano (ajuste de UA)
-// Ano-safra da pecuária: 1º jul → 30 jun. Usa o HISTÓRICO COMPLETO do pasto
-// (não corta por ciclo de lote). Rateia cada ocupação dia-a-dia para a estação
-// certa, então ocupação que cruza estação conta certo em cada uma.
-// ═══════════════════════════════════════════════════════════════
 function _psSafra(iso){
   var y=+String(iso).substring(0,4), m=+String(iso).substring(5,7);
   if(!y||!m) return '';
