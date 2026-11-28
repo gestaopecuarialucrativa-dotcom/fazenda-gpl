@@ -1378,12 +1378,12 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 
 
 <div id="htab-pastos-content" style="display:none">
-  <div class="card" style="margin-bottom:10px">
+  <div style="display:none">  <div class="card" style="margin-bottom:10px">
     <div style="display:flex;justify-content:space-between;align-items:center;cursor:pointer" onclick="var el=document.getElementById('rkp-cfg-body');el.style.display=el.style.display==='none'?'block':'none'">
       <div class="stit" style="margin:0">⚙️ Parâmetros de avaliação</div>
       <span style="font-size:12px;color:#888">▼</span>
     </div>
-    <div id="rkp-cfg-body" style="display:none;margin-top:10px">
+    <div id="rkp-cfg-body">
       <div style="display:flex;gap:8px;flex-wrap:wrap">
         <div style="flex:1;min-width:90px">
           <div style="font-size:10px;color:#666;margin-bottom:3px">Descanso ideal (dias)</div>
@@ -1401,6 +1401,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
       <div style="font-size:10px;color:#888;margin-top:8px;line-height:1.4">A nota de cada pasto cruza esses tempos com as suas respostas sobre o capim. Uso intenso só vira alerta vermelho se você responder que o capim está rapado.</div>
     </div>
   </div>
+</div>
   <div style="background:#fff;border:1px solid #e0e7e0;border-radius:12px;padding:10px;margin-bottom:8px"><div style="font-size:12px;font-weight:700;color:#1B5E20;margin-bottom:6px">PDF por período (opcional)</div><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="flex:1;min-width:110px;font-size:11px;color:#666">De<br><input type="date" id="pas-de" style="width:100%;padding:7px;border:1px solid #c8d8c8;border-radius:8px;font-size:13px"></label><label style="flex:1;min-width:110px;font-size:11px;color:#666">Até<br><input type="date" id="pas-ate" style="width:100%;padding:7px;border:1px solid #c8d8c8;border-radius:8px;font-size:13px"></label></div></div>
   <button onclick="gerarPDFPastos()" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:11px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Gerar Relatório PDF</button>
   <button onclick="gerarPDFPastoSafra()" style="width:100%;padding:11px;background:#00695C;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px;display:flex;align-items:center;justify-content:center;gap:7px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="21" x2="21" y2="21"/><rect x="5" y="12" width="3" height="7"/><rect x="10.5" y="7" width="3" height="12"/><rect x="16" y="3" width="3" height="16"/></svg>Pasto por Safra (águas × seca)</button>
@@ -1410,7 +1411,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div id="htab-cocho-content" style="display:none"></div>
 <div id="htab-feno-content" style="display:none"></div>
 <div id="htab-consumo-content" style="display:none">
-  <div style="margin:4px 0 10px"><div style="font-size:15px;font-weight:800;color:#1B5E20">Custo do suplemento</div><div style="font-size:12px;color:#777;margin-top:2px">Quanto cada lote e cada produto está custando</div></div>
+  <div style="margin:4px 0 10px"><div style="font-size:15px;font-weight:800;color:#1B5E20">Consumo de suplemento</div><div style="font-size:12px;color:#777;margin-top:2px">O que cada lote consumiu × o que o fabricante recomenda</div></div>
   <button onclick="gerarPDFConsumo()" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:11px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>PDF — consumo atual</button>
   <div style="background:#fff;border:1px solid #e0e7e0;border-radius:12px;padding:10px;margin-bottom:10px"><div style="font-size:12px;font-weight:700;color:#1B5E20;margin-bottom:6px">PDF do consumo por período</div><div style="display:flex;gap:6px;flex-wrap:wrap"><label style="flex:1;min-width:120px;font-size:11px;color:#666">De<br><input type="date" id="cp-de" style="width:100%;padding:8px;border:1px solid #c8d8c8;border-radius:8px;font-size:13px"></label><label style="flex:1;min-width:120px;font-size:11px;color:#666">Até<br><input type="date" id="cp-ate" style="width:100%;padding:8px;border:1px solid #c8d8c8;border-radius:8px;font-size:13px"></label></div><button onclick="gerarPDFConsumoPeriodo()" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:10px;background:#2E7D32;color:#fff;border:none;border-radius:8px;font-size:13px;font-weight:700;cursor:pointer;margin-top:8px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>PDF do período</button></div>
   <div id="hist-consumo"></div>
@@ -9514,57 +9515,80 @@ function salvarNota(faz,k){if(!S.NOTAS)S.NOTAS={};const ta=document.getElementBy
 
 // ═══ HISTÓRICO ═══
 // ═══ ABA COCHO: respostas do vaqueiro (nao precisa hoje + motivo) ═══
-function rHistCocho(){
-  var el=document.getElementById('htab-cocho-content');
-  if(!el) return;
-  function _bl(x){return String(x||'').split('(')[0].trim();}
+// nov/2026: Cocho — resumo de 30 dias por lote, respostas numa tabela, sem cor de alerta, com PDF
+function _cochoDados(){
   function _br(iso){ return iso&&iso.length>=10 ? iso.substring(8,10)+'/'+iso.substring(5,7)+'/'+iso.substring(0,4) : (iso||''); }
-  // respostas "sem_trato" registradas pelo vaqueiro
+  function _mot(m){ return String(m||'—').replace(/\s*[—-]\s*[\d.,]+\s*kg.*$/i,'').trim()||'—'; }
   var resp=(S.rT||[]).filter(function(r){return r.tipo==='sem_trato' && !r._apagado;});
   resp.sort(function(a,b){ var da=(a.dt||a.ts||''), db=(b.dt||b.ts||''); return da<db?1:(da>db?-1:0); });
-  var corMotivo={'Molhou / estragou':'#1565C0','Choveu':'#1565C0','Ainda tem no cocho':'#2E7D32','Acabou o produto':'#E65100','Cocho cheio':'#E65100','Cocho pela metade':'#F9A825','Cocho com pouco':'#2E7D32'};
-  var out='<div style="margin:4px 0 10px"><div style="font-size:15px;font-weight:800;color:#1B5E20">Respostas do cocho</div>'
-    +'<div style="font-size:12px;color:#777;margin-top:2px">Quando o vaqueiro marcou "não precisa hoje" e o motivo</div></div>';
-  if(!resp.length){
-    out+='<div class="card" style="padding:16px;text-align:center;color:#888;font-size:13px">Nenhuma resposta registrada ainda.<br><span style="font-size:11px">Quando o vaqueiro marcar "não precisa hoje" no aviso, aparece aqui.</span></div>';
-  } else {
-    out+=resp.map(function(r){
-      var mot=r.motivo||'—';
-      var cor=corMotivo[mot]||'#666';
-      var data=_br((r.dt||'').substring(0,10));
-      var hora='';
-      if(r.ts){ try{ var d=new Date(r.ts); hora=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }catch(e){} }
-      return '<div class="card" style="padding:12px;margin-bottom:8px;border-left:4px solid '+cor+'">'
-        +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:4px">'
-        +  '<div style="font-weight:800;font-size:14px;color:#1b2c1b">'+(r.lote||'—')+'</div>'
-        +  '<div style="font-size:11px;color:#999">'+data+(hora?' · '+hora:'')+'</div>'
-        +'</div>'
-        +'<div style="display:inline-block;font-size:11px;font-weight:800;padding:3px 10px;border-radius:20px;background:'+cor+'22;color:'+cor+'">'+mot+'</div>'
-        +'<div style="font-size:11px;color:#888;margin-top:6px">respondido por '+(r.n||'—')+'</div>'
-        +'</div>';
-    }).join('');
-  }
-  // dias sem lançamento nenhum (últimos 14 dias) — pega falta geral
-  var hoje=new Date(); hoje.setHours(12,0,0,0);
-  var comLanc={};
+  var i30=_psAddDia(TD,-29), res={};
+  resp.forEach(function(r){ var d=(r.dt||'').substring(0,10); if(!d||d<i30) return;
+    var lo=String(r.lote||'—').split('(')[0].trim(); var x=res[lo]=res[lo]||{lote:lo,dias:{},mot:{},kg:0};
+    x.dias[d]=1; var m=_mot(r.motivo); x.mot[m]=(x.mot[m]||0)+1; x.kg+=_perdaKg(r)||0; });
+  var resumo=Object.keys(res).map(function(k){ var x=res[k], ms=Object.keys(x.mot).sort(function(a,b){return x.mot[b]-x.mot[a];});
+    return {lote:x.lote, dias:Object.keys(x.dias).length, motTop:ms[0]?ms[0]+' ('+x.mot[ms[0]]+')':'—', kg:x.kg}; })
+    .sort(function(a,b){return b.dias-a.dias;});
+  var linhas=resp.map(function(r){ var hora=''; if(r.ts){ try{ var d=new Date(r.ts); hora=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }catch(e){} }
+    var kg=_perdaKg(r)||0;
+    return {dt:(r.dt||'').substring(0,10), br:_br((r.dt||'').substring(0,10)), hora:hora, lote:String(r.lote||'—').split('(')[0].trim(), mot:_mot(r.motivo), kg:kg, quem:r.n||'—'}; });
+  var hoje=new Date(); hoje.setHours(12,0,0,0); var comLanc={};
   (S.rT||[]).forEach(function(r){ if(!r._apagado && r.tipo!=='sem_trato'){ var d=(r.dt||'').substring(0,10); if(d) comLanc[d]=1; } });
   (S.rD||[]).forEach(function(r){ if(!r._apagado){ var d=(r.dt||'').substring(0,10); if(d) comLanc[d]=1; } });
   (S.rC||[]).forEach(function(r){ if(!r._apagado){ var d=(r.dt||'').substring(0,10); if(d) comLanc[d]=1; } });
   var semNada=[];
-  for(var i=1;i<=14;i++){
-    var dd=new Date(hoje.getTime()-i*864e5);
-    if(dd.getDay()===0) continue; // domingo nao conta
-    var iso=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0');
-    if(!comLanc[iso]) semNada.push(iso);
+  for(var i=1;i<=14;i++){ var dd=new Date(hoje.getTime()-i*864e5); if(dd.getDay()===0) continue;
+    var iso=dd.getFullYear()+'-'+String(dd.getMonth()+1).padStart(2,'0')+'-'+String(dd.getDate()).padStart(2,'0'); if(!comLanc[iso]) semNada.push(iso); }
+  return {resumo:resumo, linhas:linhas, semNada:semNada.map(_br)};
+}
+function _cochoHTML(D, tudo){
+  var th='padding:6px 4px;font-size:10px;color:#666;font-weight:700;text-align:left;border-bottom:2px solid #1B5E20';
+  var td='padding:6px 4px;font-size:12px;border-bottom:1px solid #eef0ec';
+  var out='<div class="card" style="margin-bottom:10px;padding:12px"><div style="font-size:13px;font-weight:800;color:#1B5E20;margin-bottom:6px">Últimos 30 dias, por lote</div>';
+  if(D.resumo.length){
+    out+='<table style="width:100%;border-collapse:collapse"><tr><th style="'+th+'">Lote</th><th style="'+th+'">Não precisou</th><th style="'+th+'">Motivo mais comum</th><th style="'+th+'">Perdido</th></tr>'
+      +D.resumo.map(function(x){ return '<tr><td style="'+td+';font-weight:700;color:#1B5E20">'+x.lote+'</td><td style="'+td+'">'+x.dias+(x.dias===1?' dia':' dias')+'</td><td style="'+td+'">'+x.motTop+'</td><td style="'+td+'">'+(x.kg>0?Math.round(x.kg)+' kg':'—')+'</td></tr>'; }).join('')
+      +'</table><div style="font-size:10px;color:#888;margin-top:5px">"Não precisou" = dias que o vaqueiro marcou "não precisa hoje". "Perdido" = kg que ele informou quando molhou/estragou.</div>';
+  } else out+='<div style="font-size:12px;color:#888">Nenhuma resposta nos últimos 30 dias.</div>';
+  out+='</div>';
+  out+='<div class="card" style="margin-bottom:10px;padding:12px"><div style="font-size:13px;font-weight:800;color:#1B5E20;margin-bottom:6px">Respostas do vaqueiro</div>';
+  if(D.linhas.length){
+    var mostra=tudo?D.linhas:D.linhas.slice(0,10);
+    out+='<table style="width:100%;border-collapse:collapse"><tr><th style="'+th+'">Dia</th><th style="'+th+'">Lote</th><th style="'+th+'">Motivo</th><th style="'+th+'">Quem</th></tr>'
+      +mostra.map(function(x){ return '<tr><td style="'+td+';white-space:nowrap">'+x.br.substring(0,5)+(x.hora?'<div style="font-size:9px;color:#999">'+x.hora+'</div>':'')+'</td><td style="'+td+'">'+x.lote+'</td><td style="'+td+'">'+x.mot+(x.kg>0?' · '+Math.round(x.kg)+' kg':'')+'</td><td style="'+td+';color:#777">'+x.quem+'</td></tr>'; }).join('')
+      +'</table>'
+      +(!tudo&&D.linhas.length>10?'<div style="font-size:11px;margin-top:6px"><a href="#" onclick="window._cochoTudo=1;rHistCocho();return false" style="color:#2E7D32;font-weight:700">ver todas ('+D.linhas.length+') ›</a></div>':'');
+  } else out+='<div style="font-size:12px;color:#888">Nenhuma resposta registrada ainda. Quando o vaqueiro marcar "não precisa hoje" no aviso, aparece aqui.</div>';
+  out+='</div>';
+  if(D.semNada.length){
+    out+='<div class="card" style="margin-bottom:10px;padding:12px"><div style="font-size:13px;font-weight:800;color:#1B5E20">Dias sem nenhum lançamento no app</div>'
+      +'<div style="font-size:10px;color:#888;margin-bottom:4px">últimos 14 dias, sem contar domingo</div>'
+      +'<div style="font-size:12px;color:#555">'+D.semNada.map(function(d){return d.substring(0,5);}).join(' · ')+'</div></div>';
   }
-  if(semNada.length){
-    out+='<div style="margin:16px 0 8px"><div style="font-size:13px;font-weight:800;color:#E65100">Dias sem nenhum lançamento</div>'
-      +'<div style="font-size:11px;color:#888">últimos 14 dias (sem contar domingo)</div></div>';
-    out+='<div class="card" style="padding:12px">'+semNada.map(function(iso){
-      return '<div style="font-size:13px;color:#C62828;padding:3px 0">• '+_br(iso)+'</div>';
-    }).join('')+'</div>';
-  }
-  el.innerHTML=out;
+  return out;
+}
+function rHistCocho(){
+  var el=document.getElementById('htab-cocho-content');
+  if(!el) return;
+  var D=_cochoDados();
+  el.innerHTML='<div style="margin:4px 0 10px"><div style="font-size:15px;font-weight:800;color:#1B5E20">Cocho</div>'
+    +'<div style="font-size:12px;color:#777;margin-top:2px">Quando o vaqueiro marcou "não precisa hoje" e o motivo</div></div>'
+    +'<button onclick="gerarPDFCocho()" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:11px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:10px">PDF do cocho</button>'
+    +_cochoHTML(D, !!window._cochoTudo);
+}
+function gerarPDFCocho(){
+  var D=_cochoDados();
+  var faz=(CU&&CU.fs&&CU.fs[0])?CU.fs[0]:(Object.keys(S.FAZ||{})[0]||'');
+  var w=window.open('','_blank');
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Cocho — GPL</title>'
+    +'<style>*{box-sizing:border-box}body{font-family:Arial,"Segoe UI",Roboto,system-ui,sans-serif;padding:20px;color:#222;background:#eef1ec;max-width:900px;margin:0 auto}'
+    +'.card{background:#fff;border-radius:14px;box-shadow:0 2px 8px rgba(0,0,0,.07);break-inside:avoid}'
+    +_pdfTimbreCss()+'@media print{button{display:none!important}body{background:#fff}}</style></head><body>'
+    +_pdfTimbre('Cocho', new Date().toLocaleDateString('pt-BR'), faz)
+    +'<div style="height:10px"></div>'+_cochoHTML(D,true)
+    +'<button onclick="window.print()" style="background:#1B5E20;color:#fff;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-top:12px">Imprimir / Salvar PDF</button>'
+    +_pdfRodape()+'</body></html>');
+  w.document.close();
+  setTimeout(function(){ try{w.print();}catch(e){} },500);
 }
 function sHistTab(tab){
   ['lotes','rotacao','pastos','consumo','cocho','feno'].forEach(function(t){
@@ -10374,7 +10398,7 @@ function _rkpOcupacoesPorArea(){
       var entrada=(seq[i].dt||seq[i].ts||'').substring(0,10);
       var saida=(i+1<seq.length)?((seq[i+1].dt||seq[i+1].ts||'').substring(0,10)):''; // '' = ainda ocupado
       var dias=saida?_rkpDiasEntre(entrada,saida):_rkpDiasEntre(entrada,TD);
-      garante(destino).ocupacoes.push({entrada:entrada,saida:saida,dias:dias,lote:lt,ua:ua});
+      garante(destino).ocupacoes.push({entrada:entrada,saida:saida,dias:dias,lote:lt,ua:ua,cab:lotObj?(+lotObj.qtd||0):0});
     }
   });
   return areas;
@@ -10406,8 +10430,18 @@ function _rkpGraficos(comHist){
   var lotesG=S.LOTES||[];
   function _numBR(v,casas){ return (v||0).toLocaleString('pt-BR',{minimumFractionDigits:casas,maximumFractionDigits:casas}); }
   // dias vazio de cada área: vem das mudanças de pasto lançadas (saída do último lote → hoje)
-  var _vz={};
-  try{ (_rotacaoStats().pastos||[]).forEach(function(x){ if(x.status&&x.status.st==='vazio') _vz[x.id]=x.status.dias; }); }catch(e){}
+  var _vz={}, _rs={};
+  try{ (_rotacaoStats().pastos||[]).forEach(function(x){ _rs[x.id]=x; if(x.status&&x.status.st==='vazio') _vz[x.id]=x.status.dias; }); }catch(e){}
+  function _stA(id){ if(_rs[id]) return _rs[id]; try{ return _rs[_feedNormArea(id)]||null; }catch(e){ return null; } }
+  // linha de histórico do pasto: quanto fica por vez e quanto descansa (só fatos)
+  function _histTxt(id, comGado){
+    var x=_stA(id); if(!x) return '';
+    var p=[];
+    if(comGado&&x.status&&x.status.st==='ocupado') p.push('com gado há '+x.status.dias+(x.status.dias===1?' dia':' dias'));
+    if(x.media) p.push('fica '+x.media+' d por vez');
+    if(x.descanso!==null&&x.descanso!==undefined) p.push('descansa '+x.descanso+' d em média');
+    return p.join(' · ');
+  }
   function _diasVz(id){ if(_vz[id]!=null) return _vz[id]; try{ var n=_feedNormArea(id); if(_vz[n]!=null) return _vz[n]; }catch(e){} return null; }
   function _uaLote(lo){ return lo&&lo.qtd>0&&lo.peso>0 ? lo.qtd*lo.peso/450 : 0; }
   var mods={};
@@ -10422,7 +10456,7 @@ function _rkpGraficos(comHist){
     if(loP){ mods[mk].ua += uaP; mods[mk].ocup++; }
     var dv=loP?null:_diasVz(a.id);
     if(dv!=null && (mods[mk].diasVz==null || dv<mods[mk].diasVz)) mods[mk].diasVz=dv;   // saída mais recente do módulo
-    mods[mk].piquetes.push({label:a.label, ha:a.ha||0, lote:lnm||'', uaLote:uaP, diasVz:dv, uaHa:(a.ha>0&&uaP>0)?(uaP/a.ha):0});
+    mods[mk].piquetes.push({id:a.id, label:a.label, ha:a.ha||0, lote:lnm||'', uaLote:uaP, diasVz:dv, uaHa:(a.ha>0&&uaP>0)?(uaP/a.ha):0});
   });
   var modList=Object.keys(mods).map(function(k){return mods[k];}).sort(function(a,b){return a.num-b.num;});
   var pastosAvulsos=MAPA_AREAS.filter(function(a){return a.tipo==='pasto';}).map(function(a){
@@ -10437,7 +10471,7 @@ function _rkpGraficos(comHist){
     modList.forEach(function(m){ var u=m.ha>0?m.ua/m.ha:0; if(u>maxUaHa2) maxUaHa2=u; });
     pastosAvulsos.forEach(function(p){ if(p.uaHa>maxUaHa2) maxUaHa2=p.uaHa; });
     if(maxUaHa2<=0) maxUaHa2=1;
-    function _corFaixa(uaHa){ return uaHa<=0?'#BDBDBD':(uaHa<1.5?'#F9A825':'#2E7D32'); }
+    function _corFaixa(uaHa){ return uaHa<=0?'#BDBDBD':'#2E7D32'; }   // sem faixa de julgamento
     function _barraGrande(labelEsq, uaHa, subLabel, chevron, diasVz){
       var pct=Math.round((uaHa/maxUaHa2)*100);
       if(uaHa>0 && pct<6) pct=6;
@@ -10459,9 +10493,11 @@ function _rkpGraficos(comHist){
       var uaHa=m.ha>0?m.ua/m.ha:0;
       var sub=m.ocup+'/'+m.tot+' piquetes ocupados · '+(uaHa<=0&&m.diasVz!=null?'último gado saiu há '+m.diasVz+(m.diasVz===1?' dia':' dias'):'média do módulo');
       var det=m.piquetes.map(function(pq){
+        var ht=_histTxt(pq.id, !!pq.lote);
         return '<div style="font-size:11px;color:#555;padding:4px 0">'+pq.label+' · '+(pq.ha?_numBR(pq.ha,1):'0')+'ha · '
-          +(pq.lote?pq.lote+(pq.uaLote>0?' · '+_numBR(pq.uaLote,0)+' UA':'')+' · <b>Lotação instantânea:</b> '+_numBR(pq.uaHa,2)+' UA/ha'
-            :'<span style="color:'+(pq.diasVz!=null?'#8a5a00':'#aaa')+'">'+(pq.diasVz!=null?'vazio há '+pq.diasVz+(pq.diasVz===1?' dia':' dias'):'vazio')+'</span>')+'</div>';
+          +(pq.lote?pq.lote+(pq.uaLote>0?' · '+_numBR(pq.uaLote,0)+' UA':'')+' · <b>'+_numBR(pq.uaHa,2)+' UA/ha</b>'
+            :'<span style="color:'+(pq.diasVz!=null?'#8a5a00':'#aaa')+'">'+(pq.diasVz!=null?'vazio há '+pq.diasVz+(pq.diasVz===1?' dia':' dias'):'vazio')+'</span>')
+          +(ht?'<div style="font-size:10px;color:#888;margin-top:1px">'+ht+'</div>':'')+'</div>';
       }).join('');
       return '<div style="margin-bottom:8px">'
         +'<div onclick="_rkpToggle(this)" style="cursor:pointer">'+_barraGrande('Módulo '+m.num, uaHa, sub, true, uaHa>0?null:m.diasVz)+'</div>'
@@ -10469,12 +10505,13 @@ function _rkpGraficos(comHist){
         +'</div>';
     }).join('');
     out+='<div style="margin-bottom:14px">'
-      +'<div style="font-size:11px;font-weight:700;color:#1B5E20;margin-bottom:8px">🧩 Carga por módulo <span style="font-weight:400;color:#999">· toque pra ver os piquetes</span></div>'
+      +'<div style="font-size:11px;font-weight:700;color:#1B5E20;margin-bottom:8px">🧩 Módulos <span style="font-weight:400;color:#999">· UA/ha agora · toque pra ver os piquetes</span></div>'
       +linhasMod
       +'</div>';
     if(pastosAvulsos.length){
       var linhasAv=pastosAvulsos.map(function(p){
-        return '<div style="margin-bottom:8px">'+_barraGrande(p.label, p.uaHa, (p.ha?_numBR(p.ha,1)+'ha':'')+(p.lote?' · '+p.lote+(p.uaLote>0?' · <b style="color:#1B5E20">'+_numBR(p.uaLote,0)+' UA</b>':''):''), false, p.diasVz)+'</div>';
+        var ht=_histTxt(p.id, !!p.lote);
+        return '<div style="margin-bottom:8px">'+_barraGrande(p.label, p.uaHa, (p.ha?_numBR(p.ha,1)+'ha':'')+(p.lote?' · '+p.lote+(p.uaLote>0?' · <b style="color:#1B5E20">'+_numBR(p.uaLote,0)+' UA</b>':''):'')+(ht?' · '+ht:''), false, p.diasVz)+'</div>';
       }).join('');
       out+='<div style="margin-bottom:14px">'
         +'<div style="font-size:11px;font-weight:700;color:#1B5E20;margin-bottom:8px">🌾 Pastos avulsos</div>'
@@ -10483,26 +10520,7 @@ function _rkpGraficos(comHist){
     }
   }
 
-  // ── (b) Distribuição da saúde (quantos 🟢🟡🔴) ──
-  var cont={verde:0,amarelo:0,vermelho:0,cinza:0};
-  comHist.forEach(function(p){ if(cont[p.nota]!==undefined) cont[p.nota]++; });
-  var totalC=cont.verde+cont.amarelo+cont.vermelho+cont.cinza;
-  if(totalC>0){
-    var seg=['verde','amarelo','vermelho','cinza'].map(function(k){
-      if(!cont[k]) return '';
-      var pc=Math.round((cont[k]/totalC)*100);
-      return '<div style="width:'+pc+'%;background:'+cor[k]+';height:100%"></div>';
-    }).join('');
-    var rotulos=[['verde','🟢 Produtivo'],['amarelo','🟡 Atenção'],['vermelho','🔴 Avaliar'],['cinza','⚪ Sem hist.']]
-      .filter(function(x){return cont[x[0]]>0;})
-      .map(function(x){return '<span style="font-size:10px;color:#555;margin-right:10px"><b style="color:'+cor[x[0]]+'">'+cont[x[0]]+'</b> '+x[1]+'</span>';})
-      .join('');
-    out+='<div style="margin-bottom:6px">'
-      +'<div style="font-size:11px;font-weight:700;color:#1B5E20;margin-bottom:6px">🩺 Saúde dos pastos</div>'
-      +'<div style="display:flex;width:100%;height:20px;border-radius:6px;overflow:hidden;margin-bottom:6px">'+seg+'</div>'
-      +'<div>'+rotulos+'</div>'
-      +'</div>';
-  }
+  // nov/2026: "Saúde dos pastos" (verde/amarelo/vermelho) saiu — o app não julga o pasto; quem decide é a altura do capim.
   return out;
 }
 
@@ -10682,58 +10700,14 @@ function rHistRankingPastos(){
 
   var out='';
 
-  // Bloco de alertas
-  if(pendentes.length){
-    out+='<div class="card" style="margin-bottom:10px;border-left:4px solid #E65100">'
-      +'<div class="stit" style="margin-bottom:8px">🔔 Pedem sua avaliação</div>';
-    pendentes.forEach(function(p){
-      if(p.alerta==='parado'){
-        out+='<div style="background:#FFF3E0;border:1px solid #FFCC80;border-radius:8px;padding:10px;margin-bottom:8px">'
-          +'<div style="font-weight:700;font-size:13px;color:#E65100">'+p.label+' · vazio há '+p.diasVazio+' dias</div>'
-          +'<div style="font-size:11px;color:#666;margin:4px 0 8px">Por que ainda não recebeu animais?</div>'
-          +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
-          +'<button onclick="rkpResponder(\''+p.id+'\',\'mais_tempo\')" style="flex:1;min-width:120px;background:#fff;border:1px solid #FFB74D;color:#E65100;border-radius:8px;padding:7px;font-size:11px;font-weight:600;cursor:pointer">⏳ Não está no ponto</button>'
-          +'<button onclick="rkpResponder(\''+p.id+'\',\'falta_animal\')" style="flex:1;min-width:120px;background:#fff;border:1px solid #90CAF9;color:#1565C0;border-radius:8px;padding:7px;font-size:11px;font-weight:600;cursor:pointer">🐄 Faltam animais</button>'
-          +'<button onclick="rkpResponder(\''+p.id+'\',\'reforma\')" style="flex:1;min-width:120px;background:#fff;border:1px solid #CE93D8;color:#6A1B9A;border-radius:8px;padding:7px;font-size:11px;font-weight:600;cursor:pointer">🚜 Em reforma</button>'
-          +'</div></div>';
-      } else if(p.alerta==='intenso'){
-        // Pega a media de dias por piquete do lote que esta nesse pasto agora
-        var _loteAqui=p.loteAtual||'';
-        var _mediaGiro=null;
-        if(_loteAqui && comHist){
-          var _mapa={}; 
-          (S.rT||[]).filter(function(r){return r.tipo==='mudanca_pasto'&&!r._apagado&&r.lote===_loteAqui;}).forEach(function(r){
-            if(!_mapa[r.lote]) _mapa[r.lote]=[];
-            _mapa[r.lote].push(r);
-          });
-          var _mov=_mapa[_loteAqui]||[];
-          if(_mov.length>1){
-            var _enc=_mov.slice(0,-1);
-            var _sum=_enc.reduce(function(s,r){return s+(r.dias||0);},0);
-            _mediaGiro=_enc.length?Math.round(_sum/_enc.length):null;
-          }
-        }
-        var _ctx = _mediaGiro!=null
-          ? ('Giro médio do '+_loteAqui+': <b>'+_mediaGiro+' dias/piquete</b> · descanso atual: <b>'+p.descMedio+' dias</b>. O ritmo da época define se é suficiente.')
-          : ('Descanso de <b>'+p.descMedio+' dias</b>. Confirme o estado do capim.');
-        out+='<div style="background:#FFEBEE;border:1px solid #EF9A9A;border-radius:8px;padding:10px;margin-bottom:8px">'
-          +'<div style="font-weight:700;font-size:13px;color:#B71C1C">'+p.label+' · descanso de '+p.descMedio+' dias</div>'
-          +'<div style="font-size:11px;color:#555;margin:4px 0 8px;line-height:1.5">'+_ctx+'</div>'
-          +'<div style="display:flex;gap:6px;flex-wrap:wrap">'
-          +'<button onclick="rkpResponder(\''+p.id+'\',\'rapado\')" style="flex:1;min-width:120px;background:#fff;border:1px solid #EF9A9A;color:#B71C1C;border-radius:8px;padding:7px;font-size:11px;font-weight:600;cursor:pointer">🥀 Rapado / passou do ponto</button>'
-          +'<button onclick="rkpResponder(\''+p.id+'\',\'ok\')" style="flex:1;min-width:120px;background:#fff;border:1px solid #A5D6A7;color:#1B5E20;border-radius:8px;padding:7px;font-size:11px;font-weight:600;cursor:pointer">🌱 No ponto, aguenta</button>'
-          +'<button onclick="rkpResponder(\''+p.id+'\',\'reforma\')" style="flex:1;min-width:120px;background:#fff;border:1px solid #CE93D8;color:#6A1B9A;border-radius:8px;padding:7px;font-size:11px;font-weight:600;cursor:pointer">🚜 Em reforma</button>'
-          +'</div></div>';
-      }
-    });
-    out+='</div>';
-  }
-
+  // nov/2026: saiu o bloco "Pedem sua avaliação" (julgamento automático). As respostas antigas continuam no histórico.
   // Gráficos (mesma fonte do ranking)
   var graf=_rkpGraficos(comHist);
   if(graf){
-    out+='<div class="card" style="margin-bottom:10px">'+graf+'</div>';
+    out+='<div class="card" style="margin-bottom:10px"><div class="stit" style="margin-bottom:10px">Como está cada pasto agora</div>'+graf+'</div>';
   }
+  div.innerHTML=out;
+  return;   // nov/2026: os cartões "Pastos por módulo" e "Sem histórico" saíram (repetiam a Rotação)
 
   // Pastos por módulo (cada módulo com seus piquetes)
   out+='<div class="card" style="margin-bottom:10px">'
@@ -11116,22 +11090,109 @@ function gerarPDFFeno(){
 function _psSafra(iso){
   var y=+String(iso).substring(0,4), m=+String(iso).substring(5,7);
   if(!y||!m) return '';
-  var ini=(m>=7)?y:(y-1);
-  return String(ini).slice(2)+'/'+String(ini+1).slice(2); // "25/26"
+  var ini=(m>=11)?y:(y-1);   // nov/2026: ano da PESAGEM (nov → out), igual à bonificação
+  return String(ini).slice(2)+'/'+String(ini+1).slice(2); // "26/27" = nov/26 a out/27
 }
 function _psEstacao(iso){
   var m=+String(iso).substring(5,7);
   if(!m) return '';
-  if(m>=11||m<=4) return 'Águas';
-  if(m===5)       return 'Trans. águas→seca';
-  if(m>=6&&m<=9)  return 'Seca';
-  return 'Trans. seca→águas'; // out
+  // nov/2026: períodos das pesagens trimestrais (nov → fev → mai → ago → nov), contados pelo mês
+  if(m>=11||m<=1) return 'Águas';             // nov, dez, jan
+  if(m>=2&&m<=4)  return 'Trans. águas→seca'; // fev, mar, abr
+  if(m>=5&&m<=7)  return 'Seca';              // mai, jun, jul
+  return 'Trans. seca→águas';                 // ago, set, out
 }
 function _psAddDia(iso,n){ var d=new Date(iso+'T12:00:00'); d.setDate(d.getDate()+n); return d.toISOString().substring(0,10); }
 function _psDiasEntre(a,b){ if(!a||!b) return 0; return Math.max(0,Math.round((new Date(b+'T12:00:00')-new Date(a+'T12:00:00'))/864e5)); }
 // Ordem fixa das estações dentro da safra (como a pecuária vive)
-var _PS_ORDEM=['Seca','Trans. seca→águas','Águas','Trans. águas→seca'];
-var _PS_COR={'Seca':'#C62828','Trans. seca→águas':'#F9A825','Águas':'#2E7D32','Trans. águas→seca':'#F9A825'};
+var _PS_ORDEM=['Águas','Trans. águas→seca','Seca','Trans. seca→águas'];
+var _PS_PER={'Águas':'Nov → Fev','Trans. águas→seca':'Fev → Mai','Seca':'Mai → Ago','Trans. seca→águas':'Ago → Nov'};
+// ano curto do início do período (ex.: Nov → Fev do ano 26/27 = "26"; Fev → Mai do ano 26/27 = "27")
+function _psAnoPer(c){ var a=String(c.ano).split('/'); return c.es==='Águas'?a[0]:a[1]; }
+// últimos N períodos de pesagem até hoje (o atual por último)
+function _psUltimosPeriodos(n){
+  var out=[], d=new Date(TD+'T12:00:00');
+  for(var i=0;i<n;i++){ var iso=d.toISOString().substring(0,10); var c={ano:_psSafra(iso),es:_psEstacao(iso)};
+    if(!out.length||out[0].ano!==c.ano||out[0].es!==c.es) out.unshift(c); else i--; d.setDate(d.getDate()-28); }
+  return out;
+}
+var _PS_NOME={'Águas':'Águas','Trans. águas→seca':'Águas→Seca','Seca':'Seca','Trans. seca→águas':'Seca→Águas'};
+// Grade: cada piquete × 4 períodos de pesagem — dias com gado + UA média. Quanto mais escuro, mais dias com gado.
+function _psCel(c){
+  var d=c?c.dias:0, ua=(c&&c.dias)?c.uaPeso/c.dias:0, cb=(c&&c.dias)?(c.cabPeso||0)/c.dias:0;
+  var k=d<=0?['#fff','#bbb']:(d>=30?['#2E7D32','#fff']:(d>=10?['#66BB6A','#fff']:['#C8E6C9','#1B5E20']));
+  return '<td style="background:'+k[0]+';color:'+k[1]+';border:1px solid #e6ebe5;border-radius:6px;text-align:center;padding:4px 2px;font-size:11px;font-weight:700;line-height:1.2">'
+    +(d>0?d+' d'+((ua>0||cb>0)?'<div style="font-size:9px;font-weight:400;opacity:.92">'+(ua>0?Math.round(ua)+' UA':'')+(ua>0&&cb>0?' · ':'')+(cb>0?Math.round(cb)+' cab':'')+'</div>':''):'—')+'</td>';
+}
+// v2: cada piquete com a linha do ano atual, a do ano passado e a diferença no mesmo período
+function _psGradeComparada(pastos, anoAt, anoAnt){
+  var grupos={}, ordem=[];
+  pastos.forEach(function(p){
+    var ao=MAPA_AREAS.find(function(a){return a.id===p.id||a.label===p.label;})||{};
+    var g=ao.tipo==='modulo'?('Módulo '+ao.modulo):'Pastos avulsos';
+    if(!grupos[g]){ grupos[g]=[]; ordem.push(g); }
+    grupos[g].push(p);
+  });
+  ordem.sort(function(a,b){ if(a==='Pastos avulsos')return 1; if(b==='Pastos avulsos')return -1; return a.localeCompare(b); });
+  function difTxt(a,b){
+    if(!a||!b||!a.dias||!b.dias) return '';
+    var dd=a.dias-b.dias, du=Math.round(a.uaPeso/a.dias-b.uaPeso/b.dias), dc=Math.round((a.cabPeso||0)/a.dias-(b.cabPeso||0)/b.dias);
+    var f=function(n,u){ return (n>0?'+':(n<0?'\u2212':''))+Math.abs(n)+' '+u; };
+    return f(dd,'d')+' \u00b7 '+f(du,'UA')+' \u00b7 '+f(dc,'cab');
+  }
+  var esHoje=(anoAt===_psSafra(TD))?_psEstacao(TD):'';
+  var th='<tr><th></th>'+_PS_ORDEM.map(function(es){ return '<th style="font-size:10px;color:#555;padding:4px;text-align:center;line-height:1.3">'+_PS_PER[es]+'<br><span style="font-weight:400;color:#888">'+_PS_NOME[es]+'</span>'+(es===esHoje?'<br><span style="font-weight:700;color:#8a5a00">em andamento</span>':'')+'</th>'; }).join('')+'</tr>';
+  var nm='font-size:10px;color:#1B5E20;padding:2px 4px;white-space:nowrap';
+  var linhas=ordem.map(function(g){
+    return '<tr><td colspan="5" style="font-size:11px;font-weight:800;color:#1B5E20;padding:10px 4px 2px">'+g+'</td></tr>'
+      +grupos[g].slice().sort(function(a,b){return String(a.label).localeCompare(String(b.label));}).map(function(p){
+        var at=p.agg[anoAt]||{}, an=p.agg[anoAnt]||{};
+        // diferença: com o mesmo período do ano passado; se não tiver, com o período anterior
+        var temDif=false;
+        var difs=_PS_ORDEM.map(function(es,i){
+          var t=difTxt(at[es],an[es]), ref='vs ano passado';
+          if(!t){ var pe=i>0?_PS_ORDEM[i-1]:_PS_ORDEM[3]; var base=i>0?at[pe]:an[pe]; t=difTxt(at[es],base); ref='vs '+_PS_PER[pe]; }
+          if(t) temDif=true;
+          return '<td style="font-size:9px;text-align:center;border-radius:6px;padding:3px 2px;line-height:1.3;'+(t?'background:#FFF3D1;color:#5c4300':'')+'">'+(t?'<span style="opacity:.75">'+ref+'</span><br>'+t:'')+'</td>';
+        }).join('');
+        return '<tr style="break-inside:avoid"><td style="'+nm+'"><b style="font-size:11px">'+p.label+'</b><br>'+anoAt+'</td>'+_PS_ORDEM.map(function(es){return _psCel(at[es]);}).join('')+'</tr>'
+          +'<tr><td style="'+nm+'">'+anoAnt+'</td>'+_PS_ORDEM.map(function(es){return _psCel(an[es]);}).join('')+'</tr>'
+          +(temDif?'<tr><td style="'+nm+';color:#888">diferen\u00e7a</td>'+difs+'</tr>':'');
+      }).join('');
+  }).join('');
+  return '<div style="background:#fff;border-radius:12px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.07);margin-bottom:12px">'
+    +'<div style="font-size:13px;font-weight:800;color:#1B5E20;margin-bottom:2px">Cada piquete \u00b7 '+anoAt+' \u00d7 '+anoAnt+'</div>'
+    +'<div style="font-size:10px;color:#777;margin-bottom:6px">Mesmo per\u00edodo um embaixo do outro. Em cada quadradinho: dias com gado, tamanho m\u00e9dio do lote (UA) e cabe\u00e7as. "Diferen\u00e7a" = este ano menos o mesmo per\u00edodo do ano passado (se ainda n\u00e3o tiver, compara com o per\u00edodo anterior). Mais escuro = mais dias com gado; "\u2014" = vazio.</div>'
+    +'<table style="width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed"><colgroup><col style="width:18%"><col><col><col><col></colgroup>'+th+linhas+'</table></div>';
+}
+function _psGrade(pastos, ano, titulo){
+  // ano pode ser "26/27" (os 4 períodos daquele ano) ou uma lista [{ano,es}] (ex.: últimos 4 períodos)
+  var cols=Array.isArray(ano)?ano:_PS_ORDEM.map(function(es){return {ano:ano,es:es};});
+  function corDe(d){ return d<=0?['#fff','#bbb']:(d>=30?['#2E7D32','#fff']:(d>=10?['#66BB6A','#fff']:['#C8E6C9','#1B5E20'])); }
+  var grupos={}, ordem=[];
+  pastos.forEach(function(p){
+    var ao=MAPA_AREAS.find(function(a){return a.id===p.id||a.label===p.label;})||{};
+    var g=ao.tipo==='modulo'?('Módulo '+ao.modulo):'Pastos avulsos';
+    if(!grupos[g]){ grupos[g]=[]; ordem.push(g); }
+    grupos[g].push(p);
+  });
+  ordem.sort(function(a,b){ if(a==='Pastos avulsos')return 1; if(b==='Pastos avulsos')return -1; return a.localeCompare(b); });
+  var th='<tr><th style="text-align:left;font-size:10px;color:#555;padding:4px"></th>'+cols.map(function(c){ return '<th style="font-size:10px;color:#555;padding:4px;text-align:center;line-height:1.3">'+_PS_PER[c.es]+(Array.isArray(ano)?' '+_psAnoPer(c):'')+'<br><span style="font-weight:400;color:#888">'+_PS_NOME[c.es]+'</span></th>'; }).join('')+'</tr>';
+  var linhas=ordem.map(function(g){
+    var head='<tr><td colspan="5" style="font-size:11px;font-weight:800;color:#1B5E20;padding:8px 4px 2px">'+g+'</td></tr>';
+    return head+grupos[g].slice().sort(function(a,b){return String(a.label).localeCompare(String(b.label));}).map(function(p){
+      var cels=cols.map(function(cl){
+        return _psCel(p.agg[cl.ano]&&p.agg[cl.ano][cl.es]);
+      }).join('');
+      return '<tr><td style="font-size:11px;font-weight:700;color:#1B5E20;padding:3px 4px;white-space:nowrap">'+p.label+(p.ha?' <span style="font-weight:400;color:#999;font-size:9px">'+String(Number(p.ha).toFixed(1)).replace('.',',')+' ha</span>':'')+'</td>'+cels+'</tr>';
+    }).join('');
+  }).join('');
+  return '<div style="background:#fff;border-radius:12px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.07);margin-bottom:12px;break-inside:avoid">'
+    +'<div style="font-size:13px;font-weight:800;color:#1B5E20;margin-bottom:2px">'+titulo+'</div>'
+    +'<div style="font-size:10px;color:#777;margin-bottom:6px">Cada quadradinho: dias que o piquete teve gado no período, o tamanho médio do lote (UA) e as cabeças. Mais escuro = mais dias com gado. "—" = vazio o período todo.</div>'
+    +'<table style="width:100%;border-collapse:separate;border-spacing:3px;table-layout:fixed"><colgroup><col style="width:24%"><col><col><col><col></colgroup>'+th+linhas+'</table></div>';
+}
+var _PS_COR={'Seca':'#A1887F','Trans. seca→águas':'#F9C74F','Águas':'#2E7D32','Trans. águas→seca':'#F9C74F'};   // nov/2026: seca em terra, sem vermelho
 
 // Agrega o histórico de um pasto: {safra: {estacao: {dias, uaPeso, entradas}}}
 function _psAgregaPasto(ocupacoes){
@@ -11142,7 +11203,7 @@ function _psAgregaPasto(ocupacoes){
     if(tot<=0){ // ocupação de 0 dias: conta 1 passagem no dia de entrada
       var sf0=_psSafra(ent), es0=_psEstacao(ent); if(!sf0) return;
       agg[sf0]=agg[sf0]||{};
-      agg[sf0][es0]=agg[sf0][es0]||{dias:0,uaPeso:0,ent:0};
+      agg[sf0][es0]=agg[sf0][es0]||{dias:0,uaPeso:0,cabPeso:0,ent:0};
       agg[sf0][es0].ent++;
       return;
     }
@@ -11151,9 +11212,10 @@ function _psAgregaPasto(ocupacoes){
       var dia=_psAddDia(ent,i);
       var sf=_psSafra(dia), es=_psEstacao(dia); if(!sf) continue;
       agg[sf]=agg[sf]||{};
-      agg[sf][es]=agg[sf][es]||{dias:0,uaPeso:0,ent:0};
+      agg[sf][es]=agg[sf][es]||{dias:0,uaPeso:0,cabPeso:0,ent:0};
       agg[sf][es].dias++;
       agg[sf][es].uaPeso += (o.ua||0);
+      agg[sf][es].cabPeso += (o.cab||0);
       var ck=sf+'|'+es;
       if(!contou[ck]){ agg[sf][es].ent++; contou[ck]=true; }
     }
@@ -11190,7 +11252,7 @@ function gerarPDFPastoSafra(){
 
   // ── Safra corrente (para marcar "em andamento") ──
   var _hn=new Date().getFullYear(), _hm=new Date().getMonth()+1;
-  var safraCorr=(_hm>=7)?String(_hn).slice(2)+'/'+String(_hn+1).slice(2):String(_hn-1).slice(2)+'/'+String(_hn).slice(2);
+  var safraCorr=(_hm>=11)?String(_hn).slice(2)+'/'+String(_hn+1).slice(2):String(_hn-1).slice(2)+'/'+String(_hn).slice(2);
 
   // ── Calcula média de pastejo (dias/ciclo) e descanso entre ciclos por safra ──
   // Para cada pasto e safra: coleta as ocupações que INICIAM nessa safra,
@@ -11285,9 +11347,10 @@ function gerarPDFPastoSafra(){
       var diasAg=ag?ag.dias:0, diasSe=se?se.dias:0;
       if(uaAg>0&&uaSe>0){
         var dif=Math.round((uaAg-uaSe)/uaSe*100);
-        if(dif>10) leitura='Nas águas sustentou <b>'+dif+'% mais carga</b> que na seca (UA '+uaAg.toFixed(1)+' × '+uaSe.toFixed(1)+'). Na seca, aliviar.';
-        else if(dif<-10) leitura='Atenção: na seca a carga ficou ACIMA das águas — risco de forçar o capim na pior época.';
-        else leitura='Carga parecida entre águas e seca (UA '+uaAg.toFixed(1)+' × '+uaSe.toFixed(1)+').';
+        // nov/2026: só o fato (carga em cada estação), sem julgamento
+        if(dif>10) leitura='Nas águas recebeu <b>'+dif+'% mais carga</b> que na seca (UA '+uaAg.toFixed(1)+' nas águas × '+uaSe.toFixed(1)+' na seca).';
+        else if(dif<-10) leitura='Na seca recebeu <b>'+Math.abs(dif)+'% mais carga</b> que nas águas (UA '+uaSe.toFixed(1)+' na seca × '+uaAg.toFixed(1)+' nas águas).';
+        else leitura='Carga parecida entre águas e seca (UA '+uaAg.toFixed(1)+' nas águas × '+uaSe.toFixed(1)+' na seca).';
       } else if(diasSe>0&&diasAg===0&&ultima===safraCorr){
         leitura='Safra em andamento ('+safraCorr+'). Período de seca — águas e transições ainda virão. Compare no final de junho.';
       } else if(diasSe>0&&diasAg===0){
@@ -11313,8 +11376,8 @@ function gerarPDFPastoSafra(){
       safras.forEach(function(sf){
         _PS_ORDEM.forEach(function(es){
           var c=p.agg[sf]&&p.agg[sf][es]; if(!c) return;
-          somaFaz[sf]=somaFaz[sf]||{}; somaFaz[sf][es]=somaFaz[sf][es]||{dias:0,uaPeso:0};
-          somaFaz[sf][es].dias+=c.dias; somaFaz[sf][es].uaPeso+=c.uaPeso;
+          somaFaz[sf]=somaFaz[sf]||{}; somaFaz[sf][es]=somaFaz[sf][es]||{dias:0,uaPeso:0,cabPeso:0};
+          somaFaz[sf][es].dias+=c.dias; somaFaz[sf][es].uaPeso+=c.uaPeso; somaFaz[sf][es].cabPeso+=(c.cabPeso||0);
         });
       });
     });
@@ -11322,17 +11385,18 @@ function gerarPDFPastoSafra(){
       var cels=safras.map(function(sf){
         var c=somaFaz[sf]&&somaFaz[sf][es];
         var uaMed=(c&&c.dias)?(c.uaPeso/c.dias):0;
-        var txt=c?(c.dias+'d'+(uaMed>0?(' · '+uaMed.toFixed(1)+'UA'):'')):'—';
+        var cbMed=(c&&c.dias)?(c.cabPeso/c.dias):0;
+        var txt=c?(c.dias+'d'+(uaMed>0?(' · '+uaMed.toFixed(1)+' UA'):'')+(cbMed>0?(' · '+Math.round(cbMed)+' cab'):'')):'—';
         return '<td style="padding:6px 8px;font-size:11px;text-align:center;border-bottom:1px solid #f0f0f0">'+txt+'</td>';
       }).join('');
-      return '<tr><td style="padding:6px 8px;font-size:11px;font-weight:700;color:'+_PS_COR[es]+'">'+es+'</td>'+cels+'</tr>';
+      return '<tr><td style="padding:6px 8px;font-size:11px;font-weight:700;color:#1B5E20">'+_PS_PER[es]+' <span style="font-weight:400;color:#888">· '+_PS_NOME[es]+'</span></td>'+cels+'</tr>';
     }).join('');
     var thSaf=safras.map(function(sf){
       var emAnd=sf===safraCorr;
       return '<th style="padding:6px 8px;font-size:11px;color:#1B5E20;text-align:center">'+sf+(emAnd?' <span style="font-size:8px;color:#E65100">(em and.)</span>':'')+'</th>';
     }).join('');
     fazComp='<div style="background:#fff;border-radius:12px;padding:12px;box-shadow:0 2px 6px rgba(0,0,0,.07);margin-bottom:12px">'
-      +'<div style="font-size:12px;font-weight:800;color:#1B5E20;margin-bottom:8px">Fazenda — pastejo por estação, safra a safra</div>'
+      +'<div style="font-size:12px;font-weight:800;color:#1B5E20;margin-bottom:8px">Fazenda toda — dias com gado e UA média, por período de pesagem</div>'
       +'<table style="width:100%;border-collapse:collapse"><thead><tr><th style="padding:6px 8px;text-align:left"></th>'+thSaf+'</tr></thead><tbody>'+linhasFaz+'</tbody></table>'
       +'</div>';
   }
@@ -11348,12 +11412,11 @@ function gerarPDFPastoSafra(){
     +_pdfTimbreCss()
     +'@media print{button{display:none!important}body{background:#fff}}'
     +'</style></head><body>'
-    +'<div class="cap" style="display:flex;align-items:center;gap:14px"><img src="'+LOGO_GPL_ESC+'" alt="GPL" style="height:48px;width:auto;flex-shrink:0"><div><div style="font-size:10px;letter-spacing:2px;opacity:.85;font-weight:700">GESTÃO PECUÁRIA LUCRATIVA</div><div style="font-size:20px;font-weight:900;margin-top:1px">Pasto por Safra</div><div style="font-size:10px;opacity:.9;margin-top:2px">'+faz+' · '+dtHoje+' · ano-safra 1º jul → 30 jun</div></div></div>'
-    +'<div style="background:#fff;border-radius:10px;padding:10px 12px;margin:8px 0 10px;font-size:10px;color:#555;line-height:1.5">Compara quanto cada pasto foi usado — e com quanta carga (UA) — em cada estação, safra a safra. Nas <b style="color:#2E7D32">águas</b> o pasto aguenta mais animal e giro rápido; na <b style="color:#C62828">seca</b> a carga tem que baixar. Ciclos, pastejo médio e descanso médio ajudam a calibrar o ritmo por safra.'+legenda+'</div>'
+    +'<div class="cap" style="display:flex;align-items:center;gap:14px"><img src="'+LOGO_GPL_ESC+'" alt="GPL" style="height:48px;width:auto;flex-shrink:0"><div><div style="font-size:10px;letter-spacing:2px;opacity:.85;font-weight:700">GESTÃO PECUÁRIA LUCRATIVA</div><div style="font-size:20px;font-weight:900;margin-top:1px">Pasto por Safra</div><div style="font-size:10px;opacity:.9;margin-top:2px">'+faz+' · '+dtHoje+' · ano da pesagem: nov → out</div></div></div>'
+    +'<div style="background:#fff;border-radius:10px;padding:10px 12px;margin:8px 0 10px;font-size:10px;color:#555;line-height:1.5">Quantos dias cada piquete teve gado — e com que tamanho de lote (UA) — em cada período entre as pesagens: Nov → Fev (águas), Fev → Mai (águas→seca), Mai → Ago (seca) e Ago → Nov (seca→águas).</div>'
     +fazComp
-    +'<div style="font-size:11px;font-weight:800;color:#1B5E20;margin:6px 0 4px">Cada pasto, safra a safra</div>'
-    +'<div class="grid2">'+cards+'</div>'
-    +'<p class="nota">Safra da pecuária: 1º de julho a 30 de junho. UA = animais × peso ÷ 450. Pastejo médio = média de dias por ciclo de ocupação naquela safra. Descanso médio = média de dias vazio entre ciclos consecutivos. Ocupação que cruza estação tem os dias divididos entre as duas.</p>'
+    +(function(){ var at=safraCorr, a=at.split('/'), ant=String(+a[0]-1).padStart(2,'0')+'/'+a[0]; return _psGradeComparada(pastos, at, ant); })()
+    +'<p class="nota">Ano da pesagem: novembro a outubro (pesagens em nov, fev, mai e ago). Os períodos contam pelo mês: Nov–Jan, Fev–Abr, Mai–Jul e Ago–Out. UA = cabeças × peso ÷ 450.</p>'
     +'<button onclick="window.print()" style="background:#00695C;color:#fff;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-top:10px">Imprimir / Salvar PDF</button>'
     +_pdfRodape()
     +'</body></html>');
@@ -11398,15 +11461,14 @@ function gerarPDFPastos(){
     var ocup=grp.filter(function(p){return p.ocupadoAgora;});
     var emDesc=grp.length-ocup.length;
     var resumoLote=ocup.length?ocup.map(function(p){return p.loteAtual+' no '+p.label;}).join(', '):'nenhum lote rodando';
-    var resumoMod=grp.length+' piquete'+(grp.length>1?'s':'')+' \u00b7 '+resumoLote+' \u00b7 '+emDesc+' em descanso';
+    var resumoMod=grp.length+' piquete'+(grp.length>1?'s':'')+' \u00b7 '+resumoLote+' \u00b7 '+emDesc+(emDesc===1?' vazio':' vazios');
     var piqs=grp.slice().sort(function(a,b){
       if(a.ocupadoAgora!==b.ocupadoAgora) return a.ocupadoAgora?-1:1;
       return (b.diasVazio||0)-(a.diasVazio||0);
     }).map(function(p){
       var st,cor,sub;
-      if(p.ocupadoAgora){ st='COM ANIMAIS'; cor='#2E7D32'; sub=p.loteAtual+' entrou h\u00e1 '+p.diasOcupadoAgora+' dias'; }
-      else if(p.alerta==='parado'||(p.diasVazio!==null&&p.diasVazio>=cfg.parado)){ st='PARADO'; cor='#B71C1C'; sub='Vazio h\u00e1 '+p.diasVazio+' dias \u2014 acima do limite ('+cfg.parado+')'; }
-      else { st='EM DESCANSO'; cor='#E65100'; sub='Sem animais h\u00e1 '+(p.diasVazio!==null?p.diasVazio:'?')+' dias'; }
+      if(p.ocupadoAgora){ st='COM GADO'; cor='#2E7D32'; sub=p.loteAtual+' entrou h\u00e1 '+p.diasOcupadoAgora+' dias'; }
+      else { st='VAZIO'; cor='#78909C'; sub='Sem gado h\u00e1 '+(p.diasVazio!==null?p.diasVazio:'?')+' dias'; }
       // Terceira coluna: mostra dado ATUAL (não histórico médio)
       // Com animais → dias que o lote está neste piquete
       // Descansando → dias que está vazio agora
@@ -11424,8 +11486,7 @@ function gerarPDFPastos(){
         +'<div style="display:flex;justify-content:space-between;align-items:center"><b style="font-size:12px;color:#1B5E20">'+p.label+'<span style="font-weight:400;color:#999;font-size:9px"> \u00b7 '+(p.ha?p.ha.toFixed(2)+' ha':'')+'</span></b>'
         +'<span style="font-size:9px;font-weight:700;color:'+cor+';background:'+cor+'18;padding:2px 8px;border-radius:9px">'+st+'</span></div>'
         +'<div style="font-size:10px;color:#666;margin-top:2px">'+sub+'</div>'
-        +'<table style="width:100%;border-collapse:collapse;margin-top:4px"><tr>'+mtr(p.ciclos,'CICLOS')+mtr(p.totalOcup,'DIAS C/ ANIMAIS')+'<td style="text-align:center;padding:3px 8px"><div style="font-size:15px;font-weight:800;color:#1B5E20">'+_tc+'</div><div style="font-size:8px;color:#888;font-weight:700">'+_tl+'</div>'+descRef+'</td>'+'</tr></table>'
-        +barraSeg(p.segs)
+        +'<table style="width:100%;border-collapse:collapse;margin-top:4px"><tr>'+mtr(p.ciclos,'VEZES COM GADO')+mtr(p.totalOcup,'DIAS COM GADO (TOTAL)')+'<td style="text-align:center;padding:3px 8px"><div style="font-size:15px;font-weight:800;color:#1B5E20">'+_tc+'</div><div style="font-size:8px;color:#888;font-weight:700">'+_tl+'</div>'+descRef+'</td>'+'</tr></table>'
         +'</div>';
     }).join('');
     return '<div style="margin-top:14px;break-inside:avoid">'
@@ -11437,7 +11498,7 @@ function gerarPDFPastos(){
   var semTxt=dados.semHist.length?dados.semHist.map(function(p){return p.label;}).join(', '):'';
 
   var w=window.open('','_blank');
-  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Diagn\u00f3stico de Pastos \u2014 GPL</title>'
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Situa\u00e7\u00e3o dos Pastos \u2014 GPL</title>'
     +'<style>body{font-family:Arial,"Segoe UI",Roboto,system-ui,sans-serif;padding:16px;color:#222;background:#eef1ec;max-width:900px;margin:0 auto}'
     +'.resumo{display:flex;gap:14px;margin:10px 0;font-size:12px;font-weight:700}'
     +'.crit{font-size:10px;color:#666;margin-top:10px;line-height:1.5;padding:8px 10px;background:#fff;border-radius:8px;border-left:3px solid #2E7D32}'
@@ -11446,14 +11507,11 @@ function gerarPDFPastos(){
     +_pdfTimbreCss()
     +'@media print{button{display:none}body{background:#fff}}'
     +'</style></head><body>'
-    +'<div class="cap" style="display:flex;align-items:center;gap:14px"><img src="'+LOGO_GPL_ESC+'" alt="GPL" style="height:48px;width:auto;flex-shrink:0"><div><div style="font-size:10px;letter-spacing:2px;opacity:.85;font-weight:700">GESTÃO PECUÁRIA LUCRATIVA</div><div style="font-size:20px;font-weight:900;margin-top:1px">Diagn\u00f3stico de Pastos</div><div style="font-size:10px;opacity:.9;margin-top:2px">'+faz+'</div></div></div>'
-    +'<div class="resumo"><span style="color:#1B5E20">'+resumo.verde+' produtivos</span>'
-    +'<span style="color:#E65100">'+resumo.amarelo+' aten\u00e7\u00e3o</span>'
-    +'<span style="color:#B71C1C">'+resumo.vermelho+' avaliar</span></div>'
-    +'<div style="margin:10px 0">'+_rkpGraficoModulosPDF(dados.comHist)+'</div>'
+    +'<div class="cap" style="display:flex;align-items:center;gap:14px"><img src="'+LOGO_GPL_ESC+'" alt="GPL" style="height:48px;width:auto;flex-shrink:0"><div><div style="font-size:10px;letter-spacing:2px;opacity:.85;font-weight:700">GESTÃO PECUÁRIA LUCRATIVA</div><div style="font-size:20px;font-weight:900;margin-top:1px">Situa\u00e7\u00e3o dos Pastos</div><div style="font-size:10px;opacity:.9;margin-top:2px">'+faz+'</div></div></div>'
+    +(function(){ try{ var ar=_rkpOcupacoesPorArea(), ps=[], hj=_psUltimosPeriodos(4); Object.keys(ar).forEach(function(id){ var x=ar[id]; ps.push({id:id,label:x.label||id,ha:x.ha||0,agg:_psAgregaPasto(x.ocupacoes||[])}); }); return '<div style="margin:10px 0">'+_psGrade(ps, hj, 'Uso de cada piquete nos últimos 4 períodos de pesagem')+'</div>'; }catch(e){ return ''; } })()
     +(blocos||'<p style="text-align:center;color:#999">Sem movimenta\u00e7\u00f5es para avaliar.</p>')
     +(semTxt?'<p class="crit"><b>Sem hist\u00f3rico ainda:</b> '+semTxt+'</p>':'')
-    +'<p class="crit">Descanso ideal '+cfg.ideal+' dias \u00b7 parado a partir de '+cfg.parado+' dias \u00b7 uso intenso abaixo de '+cfg.intenso+' dias de descanso. Barra: verde = com animais, cinza = descanso.</p>'
+    +'<p class="crit">Vezes com gado = quantas vezes o pasto recebeu lote. Dias com gado = soma de todos os dias ocupado.</p>'
     +'<button onclick="window.print()" style="background:#1B5E20;color:#fff;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-top:12px">Imprimir / Salvar PDF</button>'
     +_pdfRodape()
     +'</body></html>');
@@ -11587,6 +11645,18 @@ function _consumoDias(dtA,dtB){
 }
 
 // Monta os perfis de consumo por lote (reusado por tela e PDF)
+// ---- data segura de um registro (ISO, epoch ou BR) ----
+// nov/2026: esta função tinha sumido numa versão anterior e o "PDF do consumo por período" dava erro. Volta igual era.
+function _regData(r){
+  var d=(r&&(r.dt!=null&&r.dt!==''?r.dt:r.ts));
+  if(d==null||d==='') return '';
+  if(typeof d==='number'){ try{ return new Date(d).toISOString().substring(0,10); }catch(e){ return ''; } }
+  d=String(d);
+  if(/^\d{4}-\d{2}-\d{2}/.test(d)) return d.substring(0,10);
+  var m=d.match(/^(\d{2})\/(\d{2})\/(\d{4})/);
+  if(m) return m[3]+'-'+m[2]+'-'+m[1];
+  return '';
+}
 function _consumoPerfis(){
   // Início do ciclo de cada lote (mesma regra da Rotação): trato ANTES do
   // dt_abertura é de outro ciclo (lote anterior de mesmo nome) e NÃO entra.
@@ -11684,8 +11754,21 @@ function _consumoPerfis(){
         pvReal=(pesoMed>0)?(kgCabDia/pesoMed)*100:0;
         ultDtBR=uDt.split('-').reverse().join('/');
       }
+      // nov/2026: consumo real dos ÚLTIMOS 14 DIAS (mesma janela da tela de trato) × recomendação do fabricante
+      var hj=TD, i14=_psAddDia(hj,-13); if(pini&&pini>i14) i14=pini;
+      var d14=Math.max(1,_consumoDias(i14,hj)+1), kg14=0, sac14=0;
+      Object.keys(pp.porData).forEach(function(dd){ if(dd>=i14&&dd<=hj){ sac14+=pp.porData[dd]; } });
+      kg14=sac14*psK;
+      var g14=(cab>0&&kg14>0)?kg14/cab/d14*1000:0;
+      var pv14=(pesoMed>0&&g14>0)?(g14/1000/pesoMed)*100:0;
+      var fabPct=(est&&parseFloat(est.pct))||0;
+      var gFab=(fabPct>0&&pesoMed>0)?fabPct/100*pesoMed*1000:0;
+      var aut=null; try{ var pv=_pvPrevisto(ln,pr); if(pv&&pv.autorizado) aut=pv.pct; }catch(e){}
+      var atual=!!(pfim&&pfim>=_psAddDia(hj,-30));
+      var cus14=precoSaco>0&&cab>0?sac14*precoSaco/cab/d14:0;
       return {nome:pr, sacos:pp.sacos, kg:pp.kg, ini:pini, fim:pfim, dias:pdias, recKg:recKg, custoTotal:custoTotal,
-        temPar:temPar, gCabDia:gCabDia, pvReal:pvReal, sacUlt:sacUlt, diasEntre:diasEntre, ultDtBR:ultDtBR};
+        temPar:temPar, gCabDia:gCabDia, pvReal:pvReal, sacUlt:sacUlt, diasEntre:diasEntre, ultDtBR:ultDtBR,
+        atual:atual, g14:g14, pv14:pv14, sac14:sac14, d14:d14, fabPct:fabPct, gFab:gFab, autPct:aut, precoSaco:precoSaco, cus14:cus14};
     }).sort(function(a,b){ var d=(b.fim||'').localeCompare(a.fim||''); return d!==0?d:(b.kg-a.kg); });
     var custoLote=prods.reduce(function(s,p){return s+p.custoTotal;},0);
     var custoCab=cab>0&&custoLote>0?custoLote/cab:0;
@@ -11723,6 +11806,40 @@ function _consumoGrafico(perfis){
     +barras+'</div>';
 }
 
+function _fmtBR(n,c){ return Number(n).toFixed(c).replace('.',','); }
+function _consumoCardHTML(p, pdf){
+  var br=function(iso){ return iso?iso.split('-').reverse().join('/'):''; };
+  var box=function(v,l){ return '<div style="flex:1;background:#E8F5E9;border-radius:8px;padding:7px 4px;text-align:center"><div style="font-size:15px;font-weight:900;color:#1B5E20;line-height:1.1">'+v+'</div><div style="font-size:9px;color:#5f6b5f;margin-top:2px;line-height:1.25">'+l+'</div></div>'; };
+  var atuais=p.prods.filter(function(x){return x.atual;}), antigos=p.prods.filter(function(x){return !x.atual;});
+  var h='';
+  atuais.forEach(function(x){
+    h+='<div style="padding:8px 0;border-top:1px solid #eef0ec">'
+      +'<div style="font-size:10px;color:#777">Produto de agora</div>'
+      +'<div style="font-size:13px;font-weight:800;color:#1B5E20">'+x.nome+'</div>'
+      +'<div style="display:flex;gap:6px;margin-top:6px">'
+        +box(x.g14>0?Math.round(x.g14)+' g':'—','por cab/dia<br>(últimos '+x.d14+' dias)')
+        +box(x.pv14>0?_fmtBR(x.pv14,2)+'%':'—','do peso vivo')
+        +box(_fmtBR(x.sac14,x.sac14%1?1:0)+' sc','nos últimos '+x.d14+' dias')
+        +(x.cus14>0?box('R$ '+_fmtBR(x.cus14,2),'por cab/dia'):'')
+      +'</div>'
+      +(x.fabPct>0
+        ? '<div style="font-size:11px;color:#333;margin-top:6px;background:#F5F7F4;border-radius:8px;padding:6px 8px;line-height:1.45">Fabricante recomenda <b>'+_fmtBR(x.fabPct,2)+'% PV</b>'+(x.gFab>0?' = <b>'+Math.round(x.gFab)+' g/cab/dia</b>':'')
+          +(x.g14>0&&x.gFab>0?' · consumiu <b>'+Math.round(x.g14/x.gFab*100)+'%</b> do recomendado':'')
+          +(x.autPct?'<br>Você autorizou <b>'+_fmtBR(x.autPct,2)+'% PV</b> pra este lote':'')+'</div>'
+        : '<div style="font-size:10px;color:#8a5a00;margin-top:6px">Sem % do fabricante cadastrado no Estoque pra este produto.</div>')
+      +(!x.precoSaco?'<div style="font-size:10px;color:#999;margin-top:3px">Sem preço do saco no Estoque (custo não aparece).</div>':'')
+      +'<div style="font-size:10px;color:#777;margin-top:3px">Último trato '+br(x.fim)+(x.sacUlt?': '+_fmtBR(x.sacUlt,x.sacUlt%1?1:0)+(x.sacUlt===1?' saco':' sacos'):'')+'</div>'
+      +'</div>';
+  });
+  if(!atuais.length) h+='<div style="font-size:11px;color:#888;padding:6px 0;border-top:1px solid #eef0ec">Sem trato nos últimos 30 dias.</div>';
+  var mediaCiclo=(p.cab>0&&p.dias>0)?Math.round(p.kg/p.cab/Math.max(1,p.dias)*1000):0;
+  h+='<div style="font-size:10px;color:#666;border-top:1px solid #eef0ec;padding-top:6px;margin-top:2px">No ciclo todo ('+br(p.ini)+' a '+br(p.fim)+'): <b>'+_fmtBR(p.sacos,0)+' sacos</b> ('+Math.round(p.kg).toLocaleString('pt-BR')+' kg)'+(mediaCiclo?' · média '+mediaCiclo+' g/cab/dia':'')+(p.custoLote>0?' · R$ '+Math.round(p.custoLote).toLocaleString('pt-BR'):'')+'</div>';
+  if(antigos.length) h+='<div style="font-size:10px;color:#888;margin-top:4px">Usados antes: '+antigos.map(function(x){return x.nome+' (até '+br(x.fim)+')';}).join(' · ')+'</div>';
+  return '<div class="card" style="margin-bottom:10px;break-inside:avoid'+(pdf?';background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.07)':'')+'">'
+    +'<div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px"><div style="font-size:14px;font-weight:800;color:#1B5E20">'+p.lote+'</div>'
+    +'<div style="font-size:11px;color:#666">'+(p.cab>0?p.cab+' cab':'')+(p.pesoMed>0?' · '+p.pesoMed+' kg':'')+'</div></div>'
+    +h+'</div>';
+}
 function rHistConsumo(){
   var div=document.getElementById('hist-consumo');
   var perfis=_consumoPerfis();
@@ -11739,40 +11856,8 @@ function rHistConsumo(){
   var graf=_consumoGrafico(perfis);
   if(graf) out+='<div class="card" style="margin-bottom:10px">'+graf+'</div>';
 
-  // Card por lote
-  perfis.forEach(function(p){
-    var periodo = (p.ini&&p.fim)
-      ? (p.ini.split('-').reverse().join('/')+' a '+p.fim.split('-').reverse().join('/'))
-      : '—';
-    var prodHtml=p.prods.map(function(pr){
-      var per=(pr.ini&&pr.fim)?(pr.ini.split('-').reverse().join('/')+' a '+pr.fim.split('-').reverse().join('/')):'—';
-      var recTxt='';
-      if(pr.recKg>0){
-        var dif=pr.kg-pr.recKg;
-        var cor=Math.abs(dif)/pr.recKg<0.1?'#2E7D32':(dif>0?'#C62828':'#FF8F00');
-        var sinal=dif>0?'acima':'abaixo';
-        recTxt='<div style="font-size:10px;color:'+cor+'">Recomendado ~'+pr.recKg.toFixed(0)+' kg · '+(Math.abs(dif)<1?'no ponto':(Math.abs(dif).toFixed(0)+' kg '+sinal))+'</div>';
-      }
-      var formaA = pr.temPar
-        ? '<div style="display:flex;gap:6px;margin-top:6px"><div style="flex:1;background:#E8F5E9;border-radius:8px;padding:7px 4px;text-align:center"><div style="font-size:15px;font-weight:900;color:#1B5E20;line-height:1">'+pr.gCabDia.toFixed(0)+'<span style="font-size:9px;font-weight:600"> g</span></div><div style="font-size:8px;color:#555;font-weight:700">/CAB/DIA</div></div>'+(pr.pvReal>0?'<div style="flex:1;background:#E8F5E9;border-radius:8px;padding:7px 4px;text-align:center"><div style="font-size:15px;font-weight:900;color:#1B5E20;line-height:1">'+pr.pvReal.toFixed(2).replace('.',',')+'<span style="font-size:9px;font-weight:600">%</span></div><div style="font-size:8px;color:#555;font-weight:700">DO PESO VIVO</div></div>':'')+'</div><div style="font-size:9px;color:#999;margin-top:3px">último trato '+pr.ultDtBR+' · '+pr.sacUlt.toFixed(1).replace('.',',')+' sc renderam '+pr.diasEntre+' dias</div>'
-        : '<div style="font-size:10px;color:#FF8F00;margin-top:5px">Aguardando próximo lançamento do mesmo produto para calcular o consumo.</div>';
-      return '<div style="padding:8px 0;border-bottom:1px solid #f5f5f5">'
-        +'<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:12px;font-weight:700;color:#1B5E20">'+pr.nome+'</span>'+(pr.custoTotal>0?'<span style="font-size:11px;font-weight:700;color:#1B5E20">R$ '+pr.custoTotal.toFixed(2).replace('.',',')+'</span>':'')+'</div>'
-        +'<div style="font-size:10px;color:#666">'+pr.kg.toFixed(0)+' kg · '+pr.sacos.toFixed(1).replace('.',',')+' sc no total</div>'
-        +formaA
-        +'</div>';
-    }).join('');
-
-    out+='<div class="card" style="margin-bottom:10px">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">'
-      +  '<div style="font-size:14px;font-weight:800;color:#1B5E20">'+p.lote+'</div>'
-      +  '<div style="font-size:11px;color:#666">'+(p.cab>0?p.cab+' animais':'')+(p.pesoMed>0?' · '+p.pesoMed+' kg':'')+'</div>'
-      +'</div>'
-      +'<div style="font-size:11px;color:#666;text-align:center;background:#f5f7f4;border-radius:8px;padding:7px;margin-bottom:8px">total: <b style="color:#1B5E20">'+p.kg.toFixed(0)+' kg</b> · <b style="color:#1B5E20">≈ '+p.sacos.toFixed(0)+' sacos</b>'+(p.custoLote>0?' &nbsp;|&nbsp; <b style="color:#1B5E20">R$ '+p.custoLote.toFixed(0)+'</b>':'')+'</div>'
-      +'<div style="font-size:10px;font-weight:700;color:#555;margin-bottom:2px">CONSUMO POR PRODUTO (entre os 2 últimos tratos)</div>'
-      +prodHtml
-      +'</div>';
-  });
+  // Card por lote — nov/2026: produto de agora em destaque (últimos 14 dias × fabricante), antigos numa linha
+  perfis.forEach(function(p){ out+=_consumoCardHTML(p,false); });
 
   div.innerHTML=out;
 }
@@ -11812,18 +11897,25 @@ function gerarPDFConsumoPeriodo(){
   function mini(v,l){ return '<div style="flex:1;min-width:64px;background:#E8F5E9;border-radius:10px;padding:8px 5px;text-align:center"><div style="font-size:16px;font-weight:900;color:#1B5E20;line-height:1">'+v+'</div><div style="font-size:8px;color:#555;font-weight:700;margin-top:2px">'+l+'</div></div>'; }
 
   var topo='<div style="display:flex;gap:10px;flex-wrap:wrap;margin:16px 0">'
-    +bn('R$ '+Math.round(totC),'Custo total')
+    +(totC>0?bn('R$ '+Math.round(totC),'Custo total'):'')
     +bn((Math.round(totS*10)/10)+' sc','Total sacos')
     +bn(Math.round(totKg)+' kg','Total consumido')
     +'</div>';
 
+  // nov/2026: consumo por cab/dia no período × recomendação do fabricante
+  var _fimP=ate>TD?TD:ate, _diasP=Math.max(1,_consumoDias(de,_fimP)+1);
   var cards=perfis.map(function(p){
+    var lo=(S.LOTES||[]).find(function(l){return l.nome===p.lote;})||{}, cab=+lo.qtd||0, peso=parseFloat(lo.peso)||0;
     var prods=Object.keys(p.prods).map(function(pr){
       var x=p.prods[pr];
-      return '<div style="border-top:1px solid #f0f0f0;padding:7px 0"><div style="display:flex;justify-content:space-between"><span style="font-size:12px;font-weight:700;color:#1B5E20">'+pr+'</span><span style="font-size:12px;font-weight:800;color:#2E7D32">R$ '+Math.round(x.custo)+'</span></div><div style="font-size:10px;color:#777">'+Math.round(x.kg)+' kg \u00b7 '+(Math.round(x.sacos*10)/10)+' sc</div></div>';
+      var g=(cab>0&&x.kg>0)?x.kg/cab/_diasP*1000:0, pv=(peso>0&&g>0)?g/1000/peso*100:0;
+      var est=(S.EST||{})[pr]||{}, fab=parseFloat(est.pct)||0, gFab=(fab>0&&peso>0)?fab/100*peso*1000:0;
+      var linhaCons=(g>0?'<div style="font-size:11px;color:#333;margin-top:3px"><b style="color:#1B5E20">'+Math.round(g)+' g/cab/dia</b>'+(pv>0?' \u00b7 '+_fmtBR(pv,2)+'% PV':'')
+        +(gFab>0?' \u00b7 fabricante '+_fmtBR(fab,2)+'% PV ('+Math.round(gFab)+' g) \u00b7 consumiu <b>'+Math.round(g/gFab*100)+'%</b> do recomendado':'')+'</div>':'');
+      return '<div style="border-top:1px solid #f0f0f0;padding:7px 0"><div style="display:flex;justify-content:space-between"><span style="font-size:12px;font-weight:700;color:#1B5E20">'+pr+'</span>'+(x.custo>0?'<span style="font-size:12px;font-weight:800;color:#2E7D32">R$ '+Math.round(x.custo)+'</span>':'')+'</div><div style="font-size:10px;color:#777">'+Math.round(x.kg)+' kg \u00b7 '+(Math.round(x.sacos*10)/10)+' sc</div></div>'+linhaCons;
     }).join('');
     return '<div style="background:#fff;border-radius:14px;padding:14px;box-shadow:0 2px 8px rgba(0,0,0,.07);border-left:4px solid #2E7D32;break-inside:avoid">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div style="font-size:16px;font-weight:900;color:#1B5E20">'+p.lote+'</div><div style="font-size:14px;font-weight:900;color:#2E7D32">R$ '+Math.round(p.custo)+'</div></div>'
+      +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px"><div style="font-size:16px;font-weight:900;color:#1B5E20">'+p.lote+'</div>'+(p.custo>0?'<div style="font-size:14px;font-weight:900;color:#2E7D32">R$ '+Math.round(p.custo)+'</div>':'')+'</div>'
       +'<div style="display:flex;gap:6px;margin-bottom:2px">'+mini((Math.round(p.sacos*10)/10)+' sc','SACOS')+mini(Math.round(p.kg)+' kg','TOTAL KG')+'</div>'
       +prods
       +'</div>';
@@ -11839,6 +11931,7 @@ function gerarPDFConsumoPeriodo(){
     +'</style></head><body>'
     +_pdfTimbre('Consumo do Per\u00edodo', deBR+' a '+ateBR, faz)
     +topo
+    +'<div style="font-size:10px;color:#666;margin:-6px 0 10px">g/cab/dia = kg do per\u00edodo \u00f7 cabe\u00e7as \u00f7 '+_diasP+' dias. Recomenda\u00e7\u00e3o do fabricante = % PV cadastrado no Estoque.</div>'
     +'<div class="grid2">'+cards+'</div>'
     +'<button onclick="window.print()" style="background:#1B5E20;color:#fff;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-top:14px">Imprimir / Salvar PDF</button>'
     +_pdfRodape()
@@ -11884,29 +11977,10 @@ function gerarPDFConsumo(){
     }
   }
 
-  var cards=perfis.map(function(p){
-    var lbn='<div style="display:flex;gap:7px;flex-wrap:wrap;margin:10px 0">';
-    if(p.custoLote>0) lbn+=mini('R$ '+p.custoLote.toFixed(0),'CUSTO TOTAL','#1B5E20');
-    if(p.custoCab>0) lbn+=mini('R$ '+p.custoCab.toFixed(2).replace('.',','),'CUSTO/CABE\u00c7A','#2E7D32');
-    lbn+=mini(p.sacos.toFixed(0)+' sc','SACOS','#1B5E20');
-    lbn+=mini(p.kg.toFixed(0)+' kg','TOTAL KG','#2E7D32');
-    lbn+='</div>';
-    var prods=(p.prods||[]).map(function(pr){
-      var consumo = pr.temPar
-        ? '<span style="font-size:13px;font-weight:800;color:#1B5E20">'+pr.gCabDia.toFixed(0)+' g</span><span style="font-size:9px;color:#888"> /cab/dia</span>'+(pr.pvReal>0?' \u00b7 <span style="font-weight:700;color:#1B5E20">'+pr.pvReal.toFixed(2).replace('.',',')+'%</span><span style="font-size:9px;color:#888"> PV</span>':'')
-        : '<span style="font-size:10px;color:#FF8F00">aguardando pr\u00f3ximo lan\u00e7amento</span>';
-      return '<div style="border-bottom:1px solid #f0f0f0;padding:7px 0"><div style="display:flex;justify-content:space-between;align-items:baseline"><b style="font-size:12px;color:#1B5E20">'+pr.nome+'</b>'+(pr.custoTotal>0?'<b style="font-size:12px;color:#1B5E20">R$ '+pr.custoTotal.toFixed(0)+'</b>':'')+'</div><div style="font-size:10px;color:#666">'+pr.kg.toFixed(0)+' kg \u00b7 '+pr.sacos.toFixed(1).replace('.',',')+' sc</div><div style="margin-top:3px">'+consumo+'</div></div>';
-    }).join('');
-    return '<div style="background:#fff;border-radius:14px;padding:14px;margin:0;box-shadow:0 2px 8px rgba(0,0,0,.07);border-left:4px solid #2E7D32;break-inside:avoid">'
-      +'<div style="display:flex;justify-content:space-between;align-items:center"><div style="font-size:16px;font-weight:900;color:#1B5E20">'+p.lote+'</div><div style="font-size:11px;color:#666">'+(p.cab>0?p.cab+' animais':'')+(p.pesoMed>0?' \u00b7 '+p.pesoMed+' kg':'')+'</div></div>'
-      +lbn
-      +'<div style="font-size:9px;font-weight:700;color:#888;text-transform:uppercase;letter-spacing:.5px;margin:8px 0 2px">Consumo por produto</div>'
-      +prods
-      +'</div>';
-  }).join('');
+  var cards=perfis.map(function(p){ return _consumoCardHTML(p,true); }).join('');   // nov/2026: mesmo cartão da tela (agora × fabricante)
 
   var w=window.open('','_blank');
-  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Consumo por Lote \u2014 GPL</title>'
+  w.document.write('<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Consumo de Suplemento \u2014 GPL</title>'
     +'<style>*{box-sizing:border-box}'
     +'body{font-family:Arial,"Segoe UI",Roboto,system-ui,sans-serif;padding:20px;color:#222;background:#eef1ec;max-width:900px;margin:0 auto}'
     +'.nota{font-size:10px;color:#666;margin-top:12px;line-height:1.5;padding:10px;background:#fff;border-radius:10px;border-left:3px solid #8BC34A}'
@@ -11914,11 +11988,11 @@ function gerarPDFConsumo(){
     +_pdfTimbreCss()
     +'@media print{button{display:none!important}body{background:#fff}}'
     +'</style></head><body>'
-    +_pdfTimbre('Consumo por Lote', dtHoje, faz)
+    +_pdfTimbre('Consumo de Suplemento', dtHoje, faz)
     +topo
     +barrasCusto
     +'<div class="grid2">'+cards+'</div>'
-    +'<p class="nota">Consumo /cab/dia: sacos do \u00faltimo trato \u00f7 dias at\u00e9 o trato anterior do mesmo produto (limite 30 dias). %PV = consumo /cab/dia \u00f7 peso vivo. Custo = sacos \u00d7 R$/saco cadastrado no estoque.</p>'
+    +'<p class="nota">Produto de agora = teve trato nos \u00faltimos 30 dias. Consumo por cab/dia = sacos dos \u00faltimos 14 dias \u00d7 peso do saco \u00f7 cabe\u00e7as \u00f7 dias (mesma conta da tela de trato). % do peso vivo = consumo por cab/dia \u00f7 peso m\u00e9dio. Recomenda\u00e7\u00e3o do fabricante = % PV cadastrado no Estoque. Custo = sacos \u00d7 R$/saco do Estoque.</p>'
     +'<button onclick="window.print()" style="background:#1B5E20;color:#fff;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-top:12px">Imprimir / Salvar PDF</button>'
     +_pdfRodape()
     +'</body></html>');
