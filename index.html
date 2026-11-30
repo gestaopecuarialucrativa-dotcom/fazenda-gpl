@@ -1572,7 +1572,29 @@ if(!S.NOTAS)S.NOTAS={};
 function salvarLocal(){try{localStorage.setItem(STORAGE_KEY,JSON.stringify(S));return true;}catch(e){return false;}}
 var _nuvemCarregando=false;
 function _podeSync(){return !CU||(CU.r==='Consultor'||CU.r==='Dono');}
-function salvar(){salvarLocal();if(S.cfgGS&&navigator.onLine&&_podeSync()){clearTimeout(salvar._t);salvar._t=setTimeout(()=>salvarNuvem(null),2000);}return true;}
+// v7.61: um lote fica em UM piquete só. Se aparecer em dois, vale o destino da última mudança
+// (no mesmo dia: o destino que não virou origem de outra mudança daquele lote).
+function _mapaPiqFinal(lote){
+  var ms=(S.rT||[]).filter(function(m){return m&&m.tipo==='mudanca_pasto'&&!m._apagado&&m.lote===lote;});
+  if(!ms.length) return '';
+  var ult=ms.reduce(function(x,m){return (m.dt||'')>x?(m.dt||''):x;},'');
+  var dia=ms.filter(function(m){return (m.dt||'')===ult;});
+  var ors={}; dia.forEach(function(m){var o=_feedNormArea(m.origem); if(o) ors[o]=1;});
+  var fim=dia.map(function(m){return _feedNormArea(m.destino);}).filter(function(d){return d&&!ors[d];});
+  if(fim.length) return fim[fim.length-1];
+  dia.sort(function(x,y){return String(x.ts||'').localeCompare(String(y.ts||''));});
+  return _feedNormArea(dia[dia.length-1].destino);
+}
+function _mapaUmPorLote(){
+  if(!S.MAPA_ALOC) return;
+  var por={}; Object.keys(S.MAPA_ALOC).forEach(function(k){var l=S.MAPA_ALOC[k]; if(!l) return; (por[l]=por[l]||[]).push(k);});
+  Object.keys(por).forEach(function(l){
+    var ks=por[l]; if(ks.length<2) return;
+    var fim=_mapaPiqFinal(l), fica=ks.find(function(k){return _feedNormArea(k)===fim;})||ks[ks.length-1];
+    ks.forEach(function(k){ if(k!==fica) delete S.MAPA_ALOC[k]; });
+  });
+}
+function salvar(){try{_mapaUmPorLote();}catch(e){}salvarLocal();if(S.cfgGS&&navigator.onLine&&_podeSync()){clearTimeout(salvar._t);salvar._t=setTimeout(()=>salvarNuvem(null),2000);}return true;}
 salvar._t=null;
 
 // ═══ LOGIN ═══
@@ -1678,7 +1700,7 @@ function rHomeMapa(){
   cont.innerHTML='';
   if(!S.MAPA_ALOC) S.MAPA_ALOC={};
   var lotes = S.LOTES||[];
-  var totalAnim=0, lotesAtivos=0;
+  var totalAnim=0, lotesAtivos=0, _vistos={};
 
   MAPA_AREAS.forEach(function(a){
     var aloc = S.MAPA_ALOC[a.id];
@@ -1686,8 +1708,7 @@ function rHomeMapa(){
     var qtd  = lote ? (lote.qtd||0) : 0;
     if(!lote||qtd===0) return; // só pins COM gado
 
-    totalAnim += qtd;
-    lotesAtivos++;
+    if(!_vistos[lote.nome]){ _vistos[lote.nome]=1; totalAnim += qtd; lotesAtivos++; } // lote em 2 piquetes conta 1 vez
 
     var _pc=_coordArea(a), cx=_pc.x, cy=_pc.y; // v7.60: mesma posição do mapa principal
 
@@ -4184,7 +4205,7 @@ function _mudDesfazMapa(r){
   var depois=(S.rT||[]).some(function(m){ return m!==r&&m.tipo==='mudanca_pasto'&&!m._apagado&&m.lote===lote&&(m.dt||'')>=(r.dt||''); });
   if(depois||!S.MAPA_ALOC) return;
   Object.keys(S.MAPA_ALOC).forEach(function(k){ if(_feedNormArea(k)===dest&&S.MAPA_ALOC[k]===lote) delete S.MAPA_ALOC[k]; });
-  if(orig){ var a=(typeof MAPA_AREAS!=='undefined')?MAPA_AREAS.find(function(x){return _feedNormArea(x.id)===orig;}):null; S.MAPA_ALOC[a?a.id:orig]=lote; }
+  if(orig){ var a=(typeof MAPA_AREAS!=='undefined')?MAPA_AREAS.find(function(x){return _feedNormArea(x.id)===orig;}):null; Object.keys(S.MAPA_ALOC).forEach(function(k){ if(S.MAPA_ALOC[k]===lote) delete S.MAPA_ALOC[k]; }); S.MAPA_ALOC[a?a.id:orig]=lote; }
 }
 // DIÁRIA — aba 👤 Diárias
 function feedEditarDiaria(idx){
@@ -8344,7 +8365,15 @@ function _carregarNuvemReal(cb){
                 var normId=_feedNormArea; // v7.60: mesma regra do resto do app
                 var orig=normId(m.origem), dest=normId(m.destino);
                 if(orig) Object.keys(alocRecalc).forEach(function(k){if(k===orig&&alocRecalc[k]===m.lote)delete alocRecalc[k];});
-                if(dest && m.lote) alocRecalc[dest]=m.lote;
+                if(dest && m.lote){ Object.keys(alocRecalc).forEach(function(k){ if(alocRecalc[k]===m.lote) delete alocRecalc[k]; }); alocRecalc[dest]=m.lote; }
+              });
+              // v7.61: mudanças no mesmo dia podiam vir fora de ordem → corrige pelo destino final do dia
+              Object.keys(lotesComMovs).forEach(function(l){
+                var ms=movsSorted.filter(function(m){return m.lote===l;}); if(!ms.length) return;
+                var ult=ms[ms.length-1].dt||'', dia=ms.filter(function(m){return (m.dt||'')===ult;}); if(dia.length<2) return;
+                var ors={}; dia.forEach(function(m){var o=_feedNormArea(m.origem); if(o) ors[o]=1;});
+                var fim=dia.map(function(m){return _feedNormArea(m.destino);}).filter(function(d){return d&&!ors[d];});
+                if(fim.length){ Object.keys(alocRecalc).forEach(function(k){ if(alocRecalc[k]===l) delete alocRecalc[k]; }); alocRecalc[fim[fim.length-1]]=l; }
               });
               if(Object.keys(alocRecalc).length>0) S.MAPA_ALOC=alocRecalc;
             }
@@ -12509,6 +12538,7 @@ function salvarDtEntrada(loteNome, areaId){
     try{ enviarDado(novaM); }catch(e){}
     // Atualizar MAPA_ALOC
     if(!S.MAPA_ALOC) S.MAPA_ALOC = {};
+    Object.keys(S.MAPA_ALOC).forEach(function(k){ if(S.MAPA_ALOC[k]===loteNome) delete S.MAPA_ALOC[k]; }); // um lote = um piquete
     S.MAPA_ALOC[areaId] = loteNome;
     salvar();
   }
@@ -14093,6 +14123,7 @@ function confirmarMudancaPasto(){
   var areaOrigem=MAPA_AREAS.find(function(a){return a.label===pastoSelecionadoNoMapa||a.id===pastoSelecionadoNoMapa;});
   if(!S.MAPA_ALOC)S.MAPA_ALOC={};
   if(areaOrigem)delete S.MAPA_ALOC[areaOrigem.id];
+  Object.keys(S.MAPA_ALOC).forEach(function(k){ if(S.MAPA_ALOC[k]===loteNome) delete S.MAPA_ALOC[k]; }); // um lote = um piquete
   S.MAPA_ALOC[dest]=loteNome;
   var dt=(document.getElementById('mud-dt')||{}).value||TD;
   var faz=CU&&CU.fs&&CU.fs.length?CU.fs[0]:Object.keys(S.FAZ||{})[0]||'';
