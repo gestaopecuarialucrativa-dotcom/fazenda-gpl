@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.71</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.72</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -4003,7 +4003,8 @@ function rPanLista(){
     var pl=document.getElementById('pan-lista');
     if(!pl) return;
     if(tab==='d'){
-      var rDs=_filtra((S.rD||[]).filter(function(r){return r.tipo==='diaria'&&!r._apagado&&!r.pago;}));
+      // v7.72: pendente aparece SEMPRE (antes sumia depois de 15 dias e a lista não batia com o total a pagar)
+      var rDs=filtrarPan((S.rD||[]).filter(function(r){return r.tipo==='diaria'&&!r._apagado&&!r.pago;}));
       rDs.sort(function(a,b){return (b.dt||'').localeCompare(a.dt||'');});
       if(!rDs.length){pl.innerHTML='<div style="font-size:12px;color:#aaa;text-align:center;padding:16px">Sem diárias pendentes.</div>';return;}
       pl.innerHTML=rDs.map(function(r){
@@ -4015,7 +4016,7 @@ function rPanLista(){
           +bp+'</div>';
       }).join('');
     } else {
-      var rCs=_filtra((S.rC||[]).filter(function(r){return !r._apagado&&!r.validado;}));
+      var rCs=filtrarPan((S.rC||[]).filter(function(r){return !r._apagado&&!r.validado;}));
       rCs.sort(function(a,b){return (b.dt||'').localeCompare(a.dt||'');});
       if(!rCs.length){pl.innerHTML='<div style="font-size:12px;color:#aaa;text-align:center;padding:16px">Sem pedidos pendentes.</div>';return;}
       pl.innerHTML=rCs.map(function(r){
