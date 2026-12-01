@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.80</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.82</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -875,7 +875,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div id="pan-atalhos" style="display:flex;gap:6px;margin-bottom:10px">
 <button id="btn-feed-acesso" onclick="sp('feed','painel')" style="display:none;flex:1;min-width:0;background:#fff;color:#1B5E20;padding:9px 4px;border:1px solid #cfd8d3;border-radius:10px;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.25"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><rect x="9" y="3" width="6" height="3.5" rx="1"/><path d="M9 4.5H7a1.5 1.5 0 00-1.5 1.5V19A1.5 1.5 0 007 20.5h10A1.5 1.5 0 0018.5 19V6A1.5 1.5 0 0017 4.5h-2"/><path d="M8.5 11h7M8.5 15h5"/></svg><br>Conferir equipe</button>
 <button id="btn-consultoria-acesso" onclick="sp('consultoria','painel')" style="display:none;flex:1;min-width:0;background:#fff;color:#1B5E20;padding:9px 4px;border:1px solid #cfd8d3;border-radius:10px;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.25"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><path d="M3 3v18h18"/><path d="M7 16l4-4 3 3 5-6"/></svg><br>Relatório</button>
-<button id="btn-calctrato-acesso" onclick="sp('calctrato','painel');_ctInit()" style="display:none;flex:1;min-width:0;background:#fff;color:#1B5E20;padding:9px 4px;border:1px solid #cfd8d3;border-radius:10px;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.25"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h.5M8 15h2M12 15h2M16 15h.5M8 18.5h6"/></svg><br>Trato e compra</button>
+<button id="btn-calctrato-acesso" onclick="_tcAbrirAtalho()" style="display:none;flex:1;min-width:0;background:#fff;color:#1B5E20;padding:9px 4px;border:1px solid #cfd8d3;border-radius:10px;font-size:11.5px;font-weight:700;cursor:pointer;line-height:1.25"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:5px"><rect x="4" y="2.5" width="16" height="19" rx="2"/><path d="M8 7h8M8 11h2M12 11h2M16 11h.5M8 15h2M12 15h2M16 15h.5M8 18.5h6"/></svg><br>Trato e compra</button>
 </div>
 <div id="diag-btn" style="display:none;background:#fff;border:1px solid #e0e7e0;color:#999;padding:8px;border-radius:10px;text-align:center;margin-bottom:8px;cursor:pointer;font-size:11px" onclick="var m='v:'+S.rD.length+' cfgGS:'+(S.cfgGS?'OK':'VAZIO')+' FAZ:'+Object.keys(S.FAZ).join(',');alert(m)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4-4"/></svg>diagnóstico</div>
 
@@ -1220,16 +1220,14 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
   <!-- ABA PAGAMENTOS -->
   <div id="rel-pagamentos" style="display:none">
     <div class="card" style="padding:14px;margin-bottom:10px">
-      <div style="font-size:13px;font-weight:700;color:#1B5E20;margin-bottom:10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg> Relatório de Pagamentos</div>
-      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-        <div class="fg"><div class="lbl">Data início</div><input type="date" id="rp-de" style="width:100%;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px"></div>
-        <div class="fg"><div class="lbl">Data fim</div><input type="date" id="rp-ate" style="width:100%;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px"></div>
+      <div style="font-size:15px;font-weight:800;color:#1B5E20;margin-bottom:10px">Pagamentos</div>
+      <div id="rp-per" style="display:flex;gap:6px;margin-bottom:8px"></div>
+      <div id="rp-datas" style="display:none;gap:8px;margin-bottom:8px">
+        <input type="date" id="rp-de" onchange="rRelPagamentosPreview()" style="flex:1;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px">
+        <input type="date" id="rp-ate" onchange="rRelPagamentosPreview()" style="flex:1;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px">
       </div>
-      <div id="rel-pag-preview" style="max-height:380px;overflow-y:auto;border:1px solid #eee;border-radius:8px;padding:8px;background:#fafafa"></div>
-      <div style="display:flex;gap:8px;margin-top:10px">
-        <button onclick="rRelPagamentosPreview()" style="flex:1;padding:10px;background:#E8F5E9;color:#1B5E20;border:1px solid #A5D6A7;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Visualizar</button>
-        <button onclick="gerarRelPagamentosPDF()" style="flex:1;padding:10px;background:#1B5E20;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Rel. Técnico</button>
-      </div>
+      <div id="rel-pag-preview"></div>
+      <button onclick="gerarRelPagamentosPDF()" style="width:100%;margin-top:10px;padding:12px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer">PDF</button>
     </div>
   </div>
 
@@ -1243,6 +1241,30 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 
   <!-- ABA COMPRA (planejamento de pedido de suplemento) -->
   <div id="rel-compra" style="display:none">
+    <div style="font-size:16px;font-weight:800;color:#1B5E20;margin-bottom:8px">Trato e compra</div>
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <div id="tc-b1" onclick="_tcAba(1)" style="flex:1;text-align:center;font-size:12px;font-weight:700;padding:9px 0;border-radius:8px;cursor:pointer">1 · Quanto tratar</div>
+      <div id="tc-b2" onclick="_tcAba(2)" style="flex:1;text-align:center;font-size:12px;font-weight:700;padding:9px 0;border-radius:8px;cursor:pointer">2 · Quanto comprar</div>
+    </div>
+    <div id="tc-tratar" style="display:none">
+      <div style="font-size:12px;color:#777;margin-bottom:8px">Quero ofertar X% do peso vivo — quantos sacos por dia?</div>
+  <div class="card" style="padding:14px;margin-bottom:10px">
+    <div style="font-size:11px;color:#666;margin-bottom:3px">Lote</div>
+    <select id="ct-lote" onchange="_ctLoteMuda()" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;margin-bottom:10px"></select>
+
+    <div style="font-size:11px;color:#666;margin-bottom:3px">Produto</div>
+    <select id="ct-prod" onchange="_ctProdMuda()" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;margin-bottom:10px"></select>
+
+    <div style="font-size:11px;color:#666;margin-bottom:3px">Quero ofertar (% do peso vivo)</div>
+    <input id="ct-pct" type="number" step="0.01" placeholder="ex: 0,50" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;margin-bottom:4px">
+    <div id="ct-info" style="font-size:11px;color:#999;margin-bottom:10px"></div>
+
+    <button onclick="_ctCalcular()" style="width:100%;padding:12px;background:#2E7D32;color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:800;cursor:pointer">Calcular</button>
+  </div>
+
+  <div id="ct-result"></div>
+    </div>
+    <div id="tc-comprar">
     <div class="card" style="padding:14px;margin-bottom:10px">
       <div style="font-size:13px;font-weight:700;color:#1B5E20;margin-bottom:6px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg> Planejamento de Compra</div>
       <div style="font-size:11px;color:#666;margin-bottom:12px">Escolha o produto de cada lote. O cálculo de sacos para 30, 60 e 90 dias é automático (consumo = peso × % × nº de animais). É só planejamento — não registra compra nem baixa estoque.</div>
@@ -1270,6 +1292,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
       </div>
     </div>
     <div id="compra-resultado"></div>
+    </div>
   </div>
 
 </div><!-- FIM pg-relatorio ✅ -->
@@ -1305,21 +1328,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div id="pg-calctrato" class="pg" style="display:none;padding:14px;padding-bottom:40px">
   <div style="margin-bottom:12px"><div style="font-size:16px;font-weight:800;color:#1B5E20">Calcular trato e compra</div><div style="font-size:12px;color:#777;margin-top:2px">Quero ofertar X% do peso vivo — quantos sacos por dia e quanto comprar?</div></div>
 
-  <div class="card" style="padding:14px;margin-bottom:10px">
-    <div style="font-size:11px;color:#666;margin-bottom:3px">Lote</div>
-    <select id="ct-lote" onchange="_ctLoteMuda()" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;margin-bottom:10px"></select>
-
-    <div style="font-size:11px;color:#666;margin-bottom:3px">Produto</div>
-    <select id="ct-prod" onchange="_ctProdMuda()" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;margin-bottom:10px"></select>
-
-    <div style="font-size:11px;color:#666;margin-bottom:3px">Quero ofertar (% do peso vivo)</div>
-    <input id="ct-pct" type="number" step="0.01" placeholder="ex: 0,50" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;margin-bottom:4px">
-    <div id="ct-info" style="font-size:11px;color:#999;margin-bottom:10px"></div>
-
-    <button onclick="_ctCalcular()" style="width:100%;padding:12px;background:#2E7D32;color:#fff;border:none;border-radius:9px;font-size:14px;font-weight:800;cursor:pointer">Calcular</button>
-  </div>
-
-  <div id="ct-result"></div>
+  <!-- v7.82: a calculadora mudou para Relatório › Trato e compra -->
 </div>
 <div id="pg-consultoria" class="pg" style="display:none;padding:14px;padding-bottom:40px">
   <div style="margin-bottom:10px"><div style="font-size:16px;font-weight:800;color:#1B5E20">Desempenho do lote</div><div style="font-size:12px;color:#777;margin-top:2px">Consumo × ganho de peso × custo — o lote paga o que come?</div></div>
@@ -4983,6 +4992,15 @@ function _ctLoteObj(){
   var nm=(document.getElementById('ct-lote')||{}).value||'';
   return (S.LOTES||[]).find(function(l){return l.nome===nm;})||null;
 }
+var _tcAbaAt=2;
+function _tcAba(n){
+  _tcAbaAt=n;
+  var t1=document.getElementById('tc-tratar'), t2=document.getElementById('tc-comprar');
+  if(t1) t1.style.display=n===1?'block':'none'; if(t2) t2.style.display=n===2?'block':'none';
+  [1,2].forEach(function(k){ var b=document.getElementById('tc-b'+k); if(b){ b.style.background=k===n?'#1B5E20':'#f0f0f0'; b.style.color=k===n?'#fff':'#555'; } });
+  if(n===1){ var sl=document.getElementById('ct-lote'); if(sl&&!sl.options.length) _ctInit(); }
+}
+function _tcAbrirAtalho(){ sp('relatorio','painel'); setTimeout(function(){ try{ relAbrir('compra'); _tcAba(1); _ctInit(); }catch(e){} },120); }
 function _ctInit(){
   var selL=document.getElementById('ct-lote'), selP=document.getElementById('ct-prod');
   if(!selL||!selP) return;
@@ -5014,13 +5032,13 @@ function _ctCalcular(){
   var l=_ctLoteObj();
   var pr=(document.getElementById('ct-prod')||{}).value||'';
   var pct=parseFloat(String((document.getElementById('ct-pct')||{}).value||'').replace(',','.'))||0;
-  if(!l){ out.innerHTML='<div class="card" style="padding:14px;color:#C62828;font-size:13px">Selecione um lote.</div>'; return; }
-  if(!pr){ out.innerHTML='<div class="card" style="padding:14px;color:#C62828;font-size:13px">Selecione um produto.</div>'; return; }
-  if(pct<=0){ out.innerHTML='<div class="card" style="padding:14px;color:#C62828;font-size:13px">Digite o % do peso vivo que quer ofertar.</div>'; return; }
+  if(!l){ out.innerHTML='<div class="card" style="padding:12px 14px;background:#FFF8E1;color:#7a5a00;font-size:13px">Selecione um lote.</div>'; return; }
+  if(!pr){ out.innerHTML='<div class="card" style="padding:12px 14px;background:#FFF8E1;color:#7a5a00;font-size:13px">Selecione um produto.</div>'; return; }
+  if(pct<=0){ out.innerHTML='<div class="card" style="padding:12px 14px;background:#FFF8E1;color:#7a5a00;font-size:13px">Digite o % do peso vivo que quer ofertar.</div>'; return; }
   var est=(S.EST&&S.EST[pr])?S.EST[pr]:null;
   var pSaco=est&&est.peso_saco?est.peso_saco:30;
   var peso=l.peso||0, qtd=l.qtd||0;
-  if(peso<=0||qtd<=0){ out.innerHTML='<div class="card" style="padding:14px;color:#C62828;font-size:13px">Esse lote est\u00e1 sem peso m\u00e9dio ou sem animais cadastrados.</div>'; return; }
+  if(peso<=0||qtd<=0){ out.innerHTML='<div class="card" style="padding:12px 14px;background:#FFF8E1;color:#7a5a00;font-size:13px">Esse lote est\u00e1 sem peso m\u00e9dio ou sem animais cadastrados.</div>'; return; }
   var pvTotal=peso*qtd;
   var kgDia=(pct/100)*pvTotal;              // MESMA formula do app
   var sacosExato=kgDia/pSaco;
@@ -5086,16 +5104,10 @@ function _ctEscolher(sacosDia){
   var _qtdA=l.qtd||1;
   html+='<div style="font-size:13px;color:#666">'+fmt(sacosDia*pSaco,1)+' kg/dia \u00b7 <b>'+fmt((sacosDia*pSaco)/_qtdA,3)+' kg por cabe\u00e7a</b> \u00b7 ofertando '+fmt(pctOfer,2)+'% do peso vivo</div></div>';
   html+=aviso;
-  html+='<div class="card" style="padding:14px">';
-  html+='<div style="font-size:13px;font-weight:800;color:#1b2c1b;margin-bottom:8px">Quanto comprar</div>';
-  html+='<div style="font-size:11px;color:#666;margin-bottom:3px">Quantos dias de trato</div>';
-  html+='<input id="ct-dias" type="number" value="30" oninput="_ctCompra()" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:9px;font-size:14px;margin-bottom:10px">';
-  html+='<label style="display:flex;align-items:center;gap:8px;font-size:13px;color:#555;cursor:pointer;margin-bottom:10px"><input id="ct-desc" type="checkbox" checked onchange="_ctCompra()" style="width:17px;height:17px">Descontar o saldo em estoque ('+fmt(estQ,1)+' sacos dispon\u00edveis)</label>';
-  html+='<div id="ct-compra"></div>';
+  html+='<div style="font-size:12px;color:#666;margin:2px 0 8px">Pra saber quanto comprar, use a aba <b onclick="_tcAba(2)" style="color:#1B5E20;cursor:pointer;text-decoration:underline">2 · Quanto comprar</b> (já desconta o estoque e soma o frete).</div>';
+
   html+='<button onclick="_ctCalcular()" style="width:100%;padding:10px;background:#fff;color:#555;border:1.5px solid #ddd;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer;margin-top:10px">Voltar e escolher outro</button>';
-  html+='</div>';
   out.innerHTML=html;
-  _ctCompra();
 }
 function _ctCompra(){
   var el=document.getElementById('ct-compra'); if(!el||!window._ctSel) return;
@@ -7925,63 +7937,93 @@ function rRelFazendaPreview_antigo(){
 
   el.innerHTML=html;
 }
+// v7.81: PAGAMENTOS por pessoa — abre no mês atual, dias juntos, lançado em (consultor), PDF com recibo
+var _rpPer='mes', _rpAberto={};
+function _rpPeriodo(){
+  var h=TD, de, ate=h, txt;
+  if(_rpPer==='ant'){ var y=parseInt(h.substring(0,4),10), m=parseInt(h.substring(5,7),10)-1; if(m<1){m=12;y--;} de=y+'-'+('0'+m).slice(-2)+'-01'; ate=y+'-'+('0'+m).slice(-2)+'-'+('0'+new Date(y,m,0).getDate()).slice(-2); }
+  else if(_rpPer==='datas'){ de=(document.getElementById('rp-de')||{}).value||''; ate=(document.getElementById('rp-ate')||{}).value||h; if(de&&de>ate){var _t=de;de=ate;ate=_t;} }
+  else { de=h.substring(0,8)+'01'; }
+  var br=function(s){return s?s.split('-').reverse().join('/'):'';};
+  if(_rpPer==='datas') txt=(de?br(de):'início')+' a '+br(ate);
+  else { var MS=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro']; txt=MS[parseInt(de.substring(5,7),10)-1]+' '+de.substring(0,4); }
+  return {de:de, ate:ate, txt:txt};
+}
+function _rpR(v){ return 'R$ '+(Math.round((Number(v)||0)*100)/100).toLocaleString('pt-BR',{minimumFractionDigits:0,maximumFractionDigits:2}); }
+function _rpGrupos(P){
+  var g={};
+  (S.rD||[]).forEach(function(r,idx){ if(r._apagado||!r.dt) return; var dt=String(r.dt).substring(0,10); if((P.de&&dt<P.de)||dt>P.ate) return;
+    var n=String(r.n||'Sem nome').trim(); if(!g[n]) g[n]={nome:n, it:[], tot:0, pago:0, dias:0};
+    g[n].it.push({r:r, idx:idx, dt:dt}); g[n].tot+=Number(r.v)||0; if(r.pago) g[n].pago+=Number(r.v)||0; g[n].dias++; });
+  return Object.keys(g).map(function(k){ var x=g[k]; x.it.sort(function(a,b){return a.dt.localeCompare(b.dt);}); return x; }).sort(function(a,b){ return b.tot-a.tot; });
+}
+// junta dias seguidos do mesmo serviço e mesmo status (sem juntar quando o "lançado em" está ligado)
+function _rpBlocos(it, separar){
+  var bl=[];
+  it.forEach(function(x){ var u=bl[bl.length-1], srv=String(x.r.srv||'');
+    if(!separar&&u&&u.srv===srv&&u.pago===!!x.r.pago){ var dn=new Date(u.fim+'T12:00:00'); dn.setDate(dn.getDate()+1); var iso=dn.getFullYear()+'-'+('0'+(dn.getMonth()+1)).slice(-2)+'-'+('0'+dn.getDate()).slice(-2);
+      if(iso===x.dt||u.fim===x.dt){ u.fim=x.dt; u.n++; u.v+=Number(x.r.v)||0; u.its.push(x); return; } }
+    bl.push({ini:x.dt, fim:x.dt, n:1, srv:srv, pago:!!x.r.pago, v:Number(x.r.v)||0, its:[x]}); });
+  return bl;
+}
+function _rpBlTxt(b){ var f=function(d){return d.split('-').reverse().slice(0,2).join('/');};
+  if(b.ini===b.fim) return _diaSem(b.ini)+' '+f(b.ini)+(b.n>1?' ('+b.n+'×)':'');
+  return _diaSem(b.ini)+' '+b.ini.substring(8,10)+' a '+_diaSem(b.fim)+' '+f(b.fim); }
 function rRelPagamentosPreview(){
-  var el=document.getElementById('rel-pag-preview');
-  if(!el) return;
-  var de=(document.getElementById('rp-de')||{}).value||'';
-  var ate=(document.getElementById('rp-ate')||{}).value||'';
-  var diarias=(S.rD||[]).filter(function(r){return !r._apagado&&(!de||r.dt>=de)&&(!ate||r.dt<=ate);});
-  var total=diarias.reduce(function(a,r){return a+r.v;},0);
-  var totalPago=diarias.filter(function(r){return r.pago;}).reduce(function(a,r){return a+r.v;},0);
-
-  var html='<style>.pv-table{width:100%;border-collapse:collapse;font-size:11px}.pv-table th{background:#1565C0;color:#fff;padding:5px 8px}.pv-table td{padding:5px 8px;border-bottom:1px solid #eee}</style>';
-  html+='<div style="display:flex;gap:8px;margin-bottom:8px">'
-    +'<div style="flex:1;background:#E8F5E9;border-radius:6px;padding:8px;text-align:center"><div style="font-size:16px;font-weight:800;color:#1B5E20">R$'+total.toFixed(2).replace('.',',')+'</div><div style="font-size:9px;color:#555">Total</div></div>'
-    +'<div style="flex:1;background:#E3F2FD;border-radius:6px;padding:8px;text-align:center"><div style="font-size:16px;font-weight:800;color:#1565C0">R$'+totalPago.toFixed(2).replace('.',',')+'</div><div style="font-size:9px;color:#555">Pago</div></div>'
-    +'<div style="flex:1;background:#FFF3E0;border-radius:6px;padding:8px;text-align:center"><div style="font-size:16px;font-weight:800;color:#E65100">R$'+(total-totalPago).toFixed(2).replace('.',',')+'</div><div style="font-size:9px;color:#555">A Pagar</div></div>'
-    +'</div>';
-  html+='<table class="pv-table"><tr><th>Data</th><th>Nome</th><th>Serviço</th><th>Valor</th><th>Status</th></tr>';
-  diarias.slice().sort(function(a,b){return (a.dt||'')>(b.dt||'')?1:-1;}).forEach(function(r){
-    var cor=r.pago?'#1B5E20':'#E65100';
-    var st=r.pago?'OK Pago':'⏳ A pagar';
-    html+='<tr>'
-      +'<td>'+(r.dt||'').split('-').reverse().join('/')+'</td>'
-      +'<td>'+r.n+'</td>'
-      +'<td>'+(r.srv||'')+'</td>'
-      +'<td>R$'+parseFloat(r.v||0).toFixed(2).replace('.',',')+'</td>'
-      +'<td style="color:'+cor+';font-weight:700">'+st+'</td>'
-      +'</tr>';
+  var el=document.getElementById('rel-pag-preview'); if(!el) return;
+  var per=document.getElementById('rp-per');
+  if(per){ var ch=function(k,tx){ var on=_rpPer===k; return '<div onclick="_rpPer=\''+k+'\';rRelPagamentosPreview()" style="flex:1;text-align:center;font-size:12px;font-weight:700;padding:8px 0;border-radius:8px;cursor:pointer;background:'+(on?'#1B5E20':'#f0f0f0')+';color:'+(on?'#fff':'#555')+'">'+tx+'</div>'; };
+    per.innerHTML=ch('mes','Mês atual')+ch('ant','Mês passado')+ch('datas','Escolher datas'); }
+  var dt=document.getElementById('rp-datas'); if(dt) dt.style.display=_rpPer==='datas'?'flex':'none';
+  var P=_rpPeriodo(), G=_rpGrupos(P), lanc=_diaVerLanc();
+  var tot=0, pago=0, n=0; G.forEach(function(g){ tot+=g.tot; pago+=g.pago; n+=g.dias; });
+  var h='<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:6px">'
+    +'<div style="background:#EAF3DE;border-radius:10px;padding:10px 6px;text-align:center"><div style="font-size:19px;font-weight:800;color:#27500A">'+_rpR(tot)+'</div><div style="font-size:11px;color:#3B6D11">total · '+n+(n===1?' diária':' diárias')+'</div></div>'
+    +'<div style="background:#FAEEDA;border-radius:10px;padding:10px 6px;text-align:center"><div style="font-size:19px;font-weight:800;color:#633806">'+_rpR(tot-pago)+'</div><div style="font-size:11px;color:#854F0B">a pagar</div></div></div>'
+    +'<div style="font-size:12px;color:#666;margin-bottom:10px">Pago '+_rpR(pago)+' · '+P.txt+'</div>';
+  if(!G.length) h+='<div style="font-size:13px;color:#888;padding:10px 0">Nenhuma diária neste período.</div>';
+  G.forEach(function(g){
+    var ab=_rpAberto[g.nome], ap=g.tot-g.pago, key=g.nome.replace(/'/g,"\\'");
+    h+='<div style="border:1px solid #e3e8e3;border-radius:12px;padding:10px 12px;margin-bottom:8px">'
+      +'<div onclick="_rpAberto[\''+key+'\']=!_rpAberto[\''+key+'\'];rRelPagamentosPreview()" style="cursor:pointer">'
+      +'<div style="display:flex;justify-content:space-between;font-size:14px;font-weight:800"><span>'+g.nome+'</span><span>'+_rpR(g.tot)+'</span></div>'
+      +'<div style="font-size:12px;color:#666">'+g.dias+(g.dias===1?' dia':' dias')+' · pago '+_rpR(g.pago)+(ap>0?' · <span style="color:#854F0B;font-weight:700">a pagar '+_rpR(ap)+'</span>':'')+'</div>'
+      +(ab?'':'<div style="font-size:11px;color:#aaa">toque para ver os dias</div>')+'</div>';
+    if(ab){ h+='<div style="border-top:1px solid #f0f0f0;margin-top:6px">';
+      _rpBlocos(g.it, lanc).forEach(function(b){
+        h+='<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;font-size:12px"><span>'+_rpBlTxt(b)+(b.srv?' · '+b.srv:'')+'</span><span style="white-space:nowrap;color:'+(b.pago?'#3B6D11':'#854F0B')+';font-weight:600">'+_rpR(b.v)+' · '+(b.pago?'pago':'a pagar')+'</span></div>';
+        if(lanc) h+='<div style="font-size:11px;color:#185FA5;margin:-3px 0 4px">'+_diaLancTxt(b.its[0].r)+'</div>';
+      });
+      h+='</div>'; }
+    h+='</div>';
   });
-  html+='</table>';
-  el.innerHTML=html;
+  if(_diaPodeVerLanc()) h+='<label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#555;margin-top:4px;cursor:pointer"><input type="checkbox" '+(lanc?'checked':'')+' onchange="_diaSetVerLanc(this.checked);rRelPagamentosPreview()"> Ver data e hora do lançamento</label>';
+  el.innerHTML=h;
 }
-
 function gerarRelPagamentosPDF(){
-  rRelPagamentosPreview();
-  var el=document.getElementById('rel-pag-preview');
-  if(!el||!el.innerHTML){alert('Clique em Visualizar primeiro.');return;}
-  var de=(document.getElementById('rp-de')||{}).value||'';
-  var ate=(document.getElementById('rp-ate')||{}).value||'';
-  var faz=Object.keys(S.FAZ||{})[0]||'Fazenda Estrela';
-  var hoje=new Date().toLocaleDateString('pt-BR');
-  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pagamentos</title>'
-    +'<style>body{font-family:Arial,sans-serif;padding:20px;color:#1a1a1a}'
-    +'h1{color:#1B5E20;font-size:18px}h2{color:#1565C0;font-size:14px;margin-top:14px}'
-    +'table{width:100%;border-collapse:collapse;font-size:12px}'
-    +'th{background:#1565C0;color:#fff;padding:6px 10px;text-align:left}'
-    +'td{padding:6px 10px;border-bottom:1px solid #eee}'
-    +'@media print{@page{margin:12mm}}</style></head><body>'
-    +'<div style="display:flex;align-items:center;gap:14px;background:linear-gradient(135deg,#1565C0,#1976D2);border-radius:12px;padding:14px 18px;color:#fff;margin-bottom:12px"><img src="'+LOGO_GPL_ESC+'" style="height:44px;width:auto;flex-shrink:0"><div><div style="font-size:10px;letter-spacing:2px;opacity:.8;font-weight:700">GESTÃO PECUÁRIA LUCRATIVA</div><div style="font-size:18px;font-weight:900;margin-top:1px">Relatório de Pagamentos</div><div style="font-size:10px;opacity:.8;margin-top:2px">'+faz+'</div></div></div>'
-    +'<p style="color:#888;font-size:12px">Período: '+( de.split('-').reverse().join('/'))+' a '+(ate.split('-').reverse().join('/'))+' · Emitido em: '+hoje+'</p>'
-    +el.innerHTML
-    +'<div style="margin-top:20px;font-size:10px;color:#aaa;text-align:center">GPL — Gestão Pecuária Lucrativa</div>'
-    +'</body></html>';
-  var j=window.open('','_blank','width=900,height=700');
-  if(!j){alert('Permita pop-ups.');return;}
-  j.document.write(html); j.document.close();
-  setTimeout(function(){j.print();},800);
+  var P=_rpPeriodo(), G=_rpGrupos(P), faz=(CU&&CU.fs&&CU.fs[0])?CU.fs[0]:(Object.keys(S.FAZ||{})[0]||'');
+  if(!G.length){ alert('Nenhuma diária neste período.'); return; }
+  var tot=0, pago=0; G.forEach(function(g){ tot+=g.tot; pago+=g.pago; });
+  var corpo=G.map(function(g){
+    var ap=g.tot-g.pago;
+    var lin=_rpBlocos(g.it,false).map(function(b){ return '<tr><td>'+_rpBlTxt(b)+'</td><td>'+(b.srv||'')+'</td><td style="text-align:center">'+b.n+'</td><td style="text-align:right">'+_rpR(b.v)+'</td><td style="color:'+(b.pago?'#3B6D11':'#854F0B')+';font-weight:700">'+(b.pago?'pago':'a pagar')+'</td></tr>'; }).join('');
+    return '<div class="ps"><div class="pn"><span>'+g.nome+'</span><span>'+_rpR(g.tot)+'</span></div>'
+      +'<div class="pr">'+g.dias+(g.dias===1?' dia':' dias')+' · pago '+_rpR(g.pago)+(ap>0?' · <b style="color:#854F0B">a pagar '+_rpR(ap)+'</b>':'')+'</div>'
+      +'<table><tr><th>Dias</th><th>Serviço</th><th style="text-align:center">Qtd</th><th style="text-align:right">Valor</th><th>Situação</th></tr>'+lin+'</table>'
+      +'<div class="rc">Recebi '+_rpR(ap>0?ap:g.tot)+' · ____/____/______ &nbsp;&nbsp; Assinatura: ______________________________</div></div>';
+  }).join('');
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Pagamentos '+P.txt+' — GPL</title><style>body{font-family:Arial,"Segoe UI",Roboto,sans-serif;padding:20px;color:#222;max-width:800px;margin:0 auto;background:#fff}'+_pdfTimbreCss()
+    +'.ks{display:flex;gap:10px;margin:14px 0}.k{flex:1;border-radius:10px;padding:10px 6px;text-align:center}.k b{display:block;font-size:20px}.k span{font-size:11px}'
+    +'.ps{border:1px solid #e3e8e3;border-radius:10px;padding:10px 12px;margin-bottom:12px;page-break-inside:avoid}.pn{display:flex;justify-content:space-between;font-size:15px;font-weight:800;color:#1B5E20}.pr{font-size:12px;color:#666;margin:2px 0 6px}'
+    +'table{width:100%;border-collapse:collapse;font-size:12px}th{text-align:left;border-bottom:1.5px solid #dfe8dc;padding:5px;color:#1B5E20}td{padding:5px;border-bottom:1px solid #f0f0f0}.rc{font-size:11px;color:#555;margin-top:14px}'
+    +'@media print{button{display:none!important}}</style></head><body>'
+    +'<button onclick="window.print()" class="no-print" style="background:#1B5E20;color:#fff;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-bottom:12px">Imprimir / Salvar PDF</button>'
+    +_pdfTimbre('Pagamentos de diárias', P.txt.charAt(0).toUpperCase()+P.txt.slice(1), faz)
+    +'<div class="ks"><div class="k" style="background:#EAF3DE"><b style="color:#27500A">'+_rpR(tot)+'</b><span style="color:#3B6D11">total</span></div><div class="k" style="background:#EAF3DE"><b style="color:#27500A">'+_rpR(pago)+'</b><span style="color:#3B6D11">pago</span></div><div class="k" style="background:#FAEEDA"><b style="color:#633806">'+_rpR(tot-pago)+'</b><span style="color:#854F0B">a pagar</span></div></div>'
+    +corpo+_pdfRodape()+'</body></html>';
+  var w=window.open('','_blank'); if(!w){ alert('O navegador bloqueou a janela do PDF. Libere pop-ups para este site.'); return; }
+  w.document.write(html); w.document.close(); setTimeout(function(){ try{w.print();}catch(e){} },600);
 }
-
 
 // ═══ v7.79: RELATÓRIO DA FAZENDA ÚNICO — capa + os PDFs do Histórico, num documento só ═══
 var _rfzPer='mes';
@@ -8397,9 +8439,8 @@ function relGrid(){
   var sec=function(t,c){return '<div style="font-size:11px;font-weight:800;color:#888;letter-spacing:.06em;margin:14px 0 8px">'+t+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+c+'</div>';};
   var cons=CU&&CU.r==='Consultor';
   el.innerHTML='<div style="font-size:18px;font-weight:800;color:#1B5E20">Relatórios</div><div style="font-size:12px;color:#666">Toque no que você quer ver</div>'
-    +sec('ACOMPANHAMENTO',card('dia','Relatório do Dia','Dia, semana ou mês')+card('ia','Pergunte à IA','Pergunta livre sobre a fazenda')+card('dashboard','Dashboard','Animais, UA/ha, dias no pasto')+(cons?card('bol','Boletim semanal','Recado do consultor ao proprietário'):'')+card('chuva','Chuva do mês','Calendário, total e PDF'))
-    +sec('FAZENDA E FINANCEIRO',card('fazenda','Relatório da Fazenda','Lotação, módulos, rotação')+card('pagamentos','Pagamentos','Diárias por período'))
-    +sec('COMPRAS',card('compra','Planejamento de Compra','Sacos p/ 30, 60, 90 dias · PDF cotação'));
+    +sec('ACOMPANHAMENTO',card('dia','Relatório do Dia','Dia, semana ou mês')+card('ia','Pergunte à IA','Pergunta livre sobre a fazenda')+(cons?card('bol','Boletim semanal','Recado do consultor ao proprietário'):'')+card('chuva','Chuva do mês','Calendário, total e PDF'))
+    +sec('FAZENDA E FINANCEIRO',card('fazenda','Relatório da Fazenda','Lotação, módulos, rotação')+card('pagamentos','Pagamentos','Diárias por pessoa')+card('compra','Trato e compra','Sacos por dia · compra 30/60/90'));
 }
 function relVoltar(){
   _REL_SEC.forEach(function(id){var e=document.getElementById(id);if(e)e.style.display='none';});
@@ -8416,7 +8457,7 @@ function relAbrir(k){
   else if(k==='ia'){mostra('ia-perg');try{rIaPerg();}catch(e){}}
   else if(k==='bol'){mostra('bol-sem');try{rBoletim();}catch(e){}}
   else if(k==='chuva'){mostra('rel-chuva');try{rChuvaMes();_chuvaCarregar();}catch(e){console.error(e);}}
-  else {rRelTab(k);if(k==='fazenda')try{rRelFazendaPreview();}catch(e){}}
+  else {rRelTab(k);if(k==='compra')try{_tcAba(_tcAbaAt);}catch(e){} if(k==='fazenda')try{rRelFazendaPreview();}catch(e){} if(k==='pagamentos')try{rRelPagamentosPreview();}catch(e){}}
   window.scrollTo(0,0);
 }
 // ═══════════════════════════════════════════════════════
