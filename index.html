@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.78</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.79</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -1201,18 +1201,19 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
     <button id="rel-tab-compra" onclick="rRelTab('compra')" class="pbtn" style="flex:1;padding:10px;font-size:12px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg>Compra</button>
   </div>
 
-  <!-- ABA FAZENDA -->
+  <!-- ABA FAZENDA — v7.79: um PDF só, montado com os PDFs do Histórico -->
   <div id="rel-fazenda">
     <div class="card" style="padding:14px;margin-bottom:10px">
-      <div style="font-size:13px;font-weight:700;color:#1B5E20;margin-bottom:10px"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M12 22V12"/><path d="M5 12S2 9 2 6a5 5 0 0 1 10 0c0 3-3 6-3 6H5z"/><path d="M14 12s3-3 3-6a5 5 0 0 1 10 0c0 3-3 6-3 6h-4z"/></svg> Relatório da Fazenda</div>
-      <div style="font-size:12px;color:#666;margin-bottom:12px">Taxa de lotação, módulos, piquetes e histórico de rotação.</div>
-      <div id="rel-fazenda-preview" style="max-height:420px;overflow-y:auto;border:1px solid #eee;border-radius:8px;padding:8px;background:#fafafa;font-size:11px"></div>
-      <div style="display:flex;gap:8px;margin-top:10px">
-        <button onclick="rRelFazendaPreview();var _pv=document.getElementById('rel-fazenda-preview');if(_pv){_pv.style.maxHeight='none';setTimeout(function(){_pv.scrollIntoView({behavior:'smooth',block:'start'});},100);}" style="flex:1;padding:10px;background:#E8F5E9;color:#1B5E20;border:1px solid #A5D6A7;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg>Visualizar</button>
-        <button onclick="gerarRelPDF()" style="flex:1;padding:10px;background:#1B5E20;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Rel. Técnico</button>
-        <button onclick="gerarRelPreviewPDF()" style="flex:1;padding:10px;background:#1565C0;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-2px;margin-right:4px"><path d="M12 22V12"/><path d="M5 12S2 9 2 6a5 5 0 0 1 10 0c0 3-3 6-3 6H5z"/><path d="M14 12s3-3 3-6a5 5 0 0 1 10 0c0 3-3 6-3 6h-4z"/></svg>Rel. Fazenda</button>
-        <button onclick="gerarPDFRelFazenda()" style="display:flex;align-items:center;justify-content:center;gap:7px;flex:1;padding:10px;background:#1B5E20;color:#fff;border:none;border-radius:8px;font-size:12px;font-weight:700;cursor:pointer"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Rel. PDF</button>
+      <div style="font-size:15px;font-weight:800;color:#1B5E20">Relatório da Fazenda</div>
+      <div style="font-size:12px;color:#666;margin:4px 0 10px">Junta os relatórios do Histórico num PDF só, com capa.</div>
+      <div id="rfz-per" style="display:flex;gap:6px;margin-bottom:8px"></div>
+      <div id="rfz-datas" style="display:none;gap:8px;margin-bottom:8px">
+        <input type="date" id="rfz-de" style="flex:1;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px">
+        <input type="date" id="rfz-ate" style="flex:1;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px">
       </div>
+      <div id="rfz-secs" style="font-size:13px;line-height:2"></div>
+      <button onclick="gerarRelFazendaUnico()" style="width:100%;margin-top:10px;padding:12px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer">Gerar PDF</button>
+      <div id="rfz-msg" style="font-size:11px;color:#888;margin-top:6px"></div>
     </div>
   </div>
 
@@ -7689,7 +7690,7 @@ function gerarPDFCompra(){
   setTimeout(function(){ try{w.print();}catch(e){} },500);
 }
 
-function rRelFazendaPreview(){
+function rRelFazendaPreview_antigo(){
   var el=document.getElementById('rel-fazenda-preview');
   if(!el) return;
   var aloc=S.MAPA_ALOC||{};
@@ -7909,6 +7910,102 @@ function gerarRelPagamentosPDF(){
 }
 
 
+// ═══ v7.79: RELATÓRIO DA FAZENDA ÚNICO — capa + os PDFs do Histórico, num documento só ═══
+var _rfzPer='mes';
+var _RFZ_SECS=[['lotes','Lotes · tamanho de cada lote'],['rotacao','Rotação · onde está cada lote, módulos'],['pastos','Pastos · situação e comparação por safra'],['consumo','Consumo de suplemento · real × fabricante'],['cocho','Cocho e feno'],['chuva','Chuva · dia a dia']];
+function rRelFazendaPreview(){
+  var per=document.getElementById('rfz-per'); if(!per) return;
+  var ch=function(k,t){ var on=_rfzPer===k; return '<div onclick="_rfzPer=\''+k+'\';rRelFazendaPreview()" style="flex:1;text-align:center;font-size:12px;font-weight:700;padding:8px 0;border-radius:8px;cursor:pointer;background:'+(on?'#1B5E20':'#f0f0f0')+';color:'+(on?'#fff':'#555')+'">'+t+'</div>'; };
+  per.innerHTML=ch('mes','Mês atual')+ch('safra','Safra')+ch('datas','Escolher datas');
+  var dt=document.getElementById('rfz-datas'); if(dt) dt.style.display=_rfzPer==='datas'?'flex':'none';
+  var sec=document.getElementById('rfz-secs'); if(sec&&!sec.innerHTML){
+    sec.innerHTML='<label style="display:block"><input type="checkbox" checked disabled style="vertical-align:-2px"> Capa: cabeças, lotes, área, UA/ha, chuva do período</label>'
+      +_RFZ_SECS.map(function(s){ return '<label style="display:block;cursor:pointer"><input type="checkbox" class="rfz-ck" value="'+s[0]+'" checked style="vertical-align:-2px"> '+s[1]+'</label>'; }).join(''); }
+}
+function _rfzPeriodo(){
+  var hoje=TD, de, ate=hoje, txt;
+  if(_rfzPer==='safra'){ var y=parseInt(hoje.substring(0,4),10), m=parseInt(hoje.substring(5,7),10); var ys=m>=11?y:y-1; de=ys+'-11-01'; txt='Safra '+String(ys).slice(2)+'/'+String(ys+1).slice(2); }
+  else if(_rfzPer==='datas'){ de=(document.getElementById('rfz-de')||{}).value||''; ate=(document.getElementById('rfz-ate')||{}).value||hoje; if(de>ate){var _t=de;de=ate;ate=_t;} txt=''; }
+  else { de=hoje.substring(0,8)+'01'; txt='Mês atual'; }
+  var br=function(s){return s?s.split('-').reverse().join('/'):'';};
+  return {de:de, ate:ate, txt:(txt?txt+' · ':'')+br(de)+' a '+br(ate)};
+}
+// escopo do CSS de cada parte (pra um relatório não bagunçar o outro)
+function _rfzEscopo(css, id){
+  var out='', i=0, n=css.length;
+  while(i<n){
+    var a=css.indexOf('{',i); if(a<0) break;
+    var sel=css.substring(i,a).trim();
+    if(sel.indexOf('@media')===0||sel.indexOf('@supports')===0){
+      var dep=1, k=a+1; while(k<n&&dep>0){ if(css[k]==='{')dep++; else if(css[k]==='}')dep--; k++; }
+      out+=sel+'{'+_rfzEscopo(css.substring(a+1,k-1), id)+'}'; i=k; continue;
+    }
+    var b=css.indexOf('}',a); if(b<0) b=n;
+    var dec=css.substring(a+1,b);
+    if(sel.indexOf('@')===0){ out+=sel+'{'+dec+'}'; }
+    else { out+=sel.split(',').map(function(s){ s=s.trim(); if(/^(html|body)$/i.test(s)) return '#'+id; if(/^\*$/.test(s)) return '#'+id+' *'; return '#'+id+' '+s.replace(/^body\s+/i,''); }).join(',')+'{'+dec+'}'; }
+    i=b+1;
+  }
+  return out;
+}
+function _rfzCapturar(fn){
+  var buf='', ow=window.open, oa=window.alert, falhou='';
+  window.open=function(){ return {document:{write:function(h){buf+=h;},writeln:function(h){buf+=h+'\n';},close:function(){},open:function(){}}, print:function(){}, focus:function(){}, close:function(){}, addEventListener:function(){}, set onload(f){} }; };
+  window.alert=function(m){ falhou=String(m||''); };
+  try{ fn(); }catch(e){ falhou=falhou||String(e); }
+  window.open=ow; window.alert=oa;
+  return {html:buf, erro:falhou};
+}
+function gerarRelFazendaUnico(){
+  var P=_rfzPeriodo(); if(!P.de){ alert('Escolha a data de início.'); return; }
+  var marc={}; document.querySelectorAll('.rfz-ck').forEach(function(c){ if(c.checked) marc[c.value]=1; });
+  var faz=(CU&&CU.fs&&CU.fs[0])?CU.fs[0]:(Object.keys(S.FAZ||{})[0]||'');
+  // período nos campos que os relatórios do Histórico já usam (volta como estava no fim)
+  var campos=['rot-de','rot-ate','pas-de','pas-ate','cp-de','cp-ate'], antes={};
+  campos.forEach(function(id){ var e=document.getElementById(id); if(e){ antes[id]=e.value; e.value=/de$/.test(id)?P.de:P.ate; } });
+  var partes=[], avisos=[];
+  var add=function(nome, fn){ var r=_rfzCapturar(fn); if(r.html&&r.html.indexOf('<body')>=0) partes.push({nome:nome, html:r.html}); else avisos.push(nome+(r.erro?': '+r.erro:'')); };
+  if(marc.lotes) add('Lotes', gerarPDFLotes);
+  if(marc.rotacao) add('Rotação', gerarPDFRotacao);
+  if(marc.pastos){ add('Pastos', gerarPDFPastos); add('Pastos por safra', gerarPDFPastoSafra); }
+  if(marc.consumo) add('Consumo', gerarPDFConsumoPeriodo);
+  if(marc.cocho){ add('Cocho', gerarPDFCocho); add('Feno', gerarPDFFeno); }
+  campos.forEach(function(id){ var e=document.getElementById(id); if(e) e.value=antes[id]||''; });
+  // capa
+  var lots=(S.LOTES||[]).filter(function(l){return (l.qtd||0)>0;}), cab=0, ua=0;
+  lots.forEach(function(l){ cab+=l.qtd||0; ua+=(l.qtd||0)*(l.peso||0)/450; });
+  var area=0; (typeof MAPA_AREAS!=='undefined'?MAPA_AREAS:[]).forEach(function(a){ area+=parseFloat(a.ha||a.area||0)||0; });
+  var chv=null; try{ var cc=_chuvaCache(); if(cc&&cc.dias){ var mm=0, lin=[]; cc.dias.filter(function(x){return x.dia>=P.de&&x.dia<=P.ate;}).sort(function(a,b){return a.dia.localeCompare(b.dia);}).forEach(function(x){ mm+=Number(x.mm)||0; lin.push(x); }); chv={mm:Math.round(mm*10)/10, lin:lin}; } }catch(e){}
+  var f1=function(n){ return (Math.round(n*10)/10).toLocaleString('pt-BR'); };
+  var kp=function(v,l,az){ return '<div style="flex:1;min-width:120px;background:'+(az?'#E6F1FB':'#F1F8E9')+';border-radius:10px;padding:12px 8px;text-align:center"><b style="display:block;font-size:22px;color:'+(az?'#0C447C':'#1B5E20')+'">'+v+'</b><span style="font-size:11px;color:'+(az?'#185FA5':'#65766a')+'">'+l+'</span></div>'; };
+  var css0=(typeof _pdfTimbreCss==='function')?_pdfTimbreCss():'';
+  var capa='<div id="rfz-capa">'+((typeof _pdfTimbre==='function')?_pdfTimbre('Relatório da Fazenda', P.txt, faz):'<h2>Relatório da Fazenda</h2>')
+    +'<div style="display:flex;flex-wrap:wrap;gap:10px;margin:18px 0">'+kp(cab,'cabeças')+kp(lots.length,'lotes')+(area?kp(f1(area)+' ha','área dos pastos'):'')+(area?kp(f1(ua/area),'UA/ha geral'):'')+(chv?kp(f1(chv.mm)+' mm','chuva no período',1):'')+'</div>'
+    +'<div style="font-size:12px;color:#555;line-height:1.7"><b>Neste relatório:</b> '+partes.map(function(p){return p.nome;}).join(' · ')+(marc.chuva&&chv?' · Chuva':'')+'</div></div>';
+  var corpo='', estilos=css0;
+  partes.forEach(function(pt,ix){
+    var id='rfz-s'+ix, h=pt.html;
+    var cssP=(h.match(/<style[^>]*>([\s\S]*?)<\/style>/gi)||[]).map(function(s){return s.replace(/<\/?style[^>]*>/gi,'');}).join('\n');
+    var bd=(h.match(/<body[^>]*>([\s\S]*)<\/body>/i)||[])[1]||h;
+    bd=bd.replace(/<script[\s\S]*?<\/script>/gi,'').replace(/<button[\s\S]*?<\/button>/gi,'');
+    estilos+=_rfzEscopo(cssP, id);
+    corpo+='<div id="'+id+'" style="page-break-before:always;break-before:page">'+bd+'</div>';
+  });
+  if(marc.chuva&&chv){
+    corpo+='<div style="page-break-before:always;break-before:page">'+((typeof _pdfTimbre==='function')?_pdfTimbre('Chuva', P.txt, faz):'<h2>Chuva</h2>')
+      +'<div style="font-size:14px;margin:12px 0"><b>Total no período: '+f1(chv.mm)+' mm</b> · pluviômetro da sede</div>'
+      +'<table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="text-align:left;border-bottom:1.5px solid #dfe8dc;padding:5px">Dia</th><th style="text-align:right;border-bottom:1.5px solid #dfe8dc;padding:5px">Chuva</th><th style="text-align:left;border-bottom:1.5px solid #dfe8dc;padding:5px">Hora mais forte</th><th style="text-align:left;border-bottom:1.5px solid #dfe8dc;padding:5px">Intensidade</th></tr>'
+      +(chv.lin.filter(function(x){return (Number(x.mm)||0)>0;}).map(function(x){ return '<tr><td style="padding:5px;border-bottom:1px solid #f0f0f0">'+_diaSem(x.dia)+' '+x.dia.split('-').reverse().join('/')+'</td><td style="padding:5px;border-bottom:1px solid #f0f0f0;text-align:right">'+f1(Number(x.mm))+' mm</td><td style="padding:5px;border-bottom:1px solid #f0f0f0">'+(x.hora||'')+'</td><td style="padding:5px;border-bottom:1px solid #f0f0f0">'+(x.int||'')+'</td></tr>'; }).join('')||'<tr><td colspan="4" style="padding:8px;color:#888">Sem chuva no período.</td></tr>')
+      +'</table></div>';
+  }
+  var rod=(typeof _pdfRodape==='function')?_pdfRodape():'';
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Relatório da Fazenda — GPL</title><style>body{font-family:Arial,"Segoe UI",Roboto,sans-serif;padding:20px;color:#222;max-width:900px;margin:0 auto;background:#fff}'+estilos+'@media print{button{display:none!important}body{background:#fff}}</style></head><body>'
+    +'<button onclick="window.print()" style="background:#1B5E20;color:#fff;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-bottom:12px">Imprimir / Salvar PDF</button>'
+    +capa+corpo+rod+'</body></html>';
+  var msg=document.getElementById('rfz-msg'); if(msg) msg.textContent=avisos.length?('Ficou de fora (sem dado no período): '+avisos.join(' · ')):'';
+  var w=window.open('','_blank'); if(!w){ alert('O navegador bloqueou a janela do PDF. Libere pop-ups para este site.'); return; }
+  w.document.write(html); w.document.close(); setTimeout(function(){ try{w.print();}catch(e){} },700);
+}
 function gerarPDFRelFazenda(){
   var faz=(CU&&CU.fs&&CU.fs[0])?CU.fs[0]:(Object.keys(S.FAZ||{})[0]||'Fazenda Estrela');
   var lotes=(S.LOTES||[]).filter(function(l){return(l.status||'ativo')!=='vendido';});
