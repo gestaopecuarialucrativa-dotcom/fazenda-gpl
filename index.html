@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 10/11/2026 v7.70</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.71</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -334,6 +334,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div id="alerta-trato" style="display:none"></div>
 <div class="card" id="vaq-trato-dia" style="padding:14px;display:none;margin-bottom:10px"></div>
 <div id="alerta-rotacao" style="display:none"></div>
+<div id="mud-desfazer" style="display:none"></div>
 <div id="home-mapa-card" style="margin-bottom:12px;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)">
   <div onclick="sp('mapa',true,'home')" style="background:linear-gradient(135deg,#1a5c10,#2d7a1f);padding:8px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent">
     <div style="color:#fff;font-size:13px;font-weight:700">🗺️ Gado no Campo</div><div style="color:rgba(255,255,255,.55);font-size:10px">Toque para abrir mapa ›</div>
@@ -1689,6 +1690,44 @@ function _coordArea(a){
   return { x:(c.x!==undefined&&c.x!==''&&!isNaN(parseFloat(c.x)))?parseFloat(c.x):a.x,
            y:(c.y!==undefined&&c.y!==''&&!isNaN(parseFloat(c.y)))?parseFloat(c.y):a.y };
 }
+// v7.71: card "Você mudou o Lote X hoje · Desfazer" — só a ÚLTIMA mudança lançada HOJE por quem está logado
+function _mudMinhaUltima(){
+  if(!CU||!CU.n) return null;
+  var hoje=TD, idx=-1, r=null;
+  (S.rT||[]).forEach(function(m,i){
+    if(!m||m.tipo!=='mudanca_pasto'||m._apagado||String(m.n||'')!==String(CU.n)) return;
+    var lanc=String(m.ts||'').substring(0,10); if(!lanc) return;
+    var lancLocal=new Date(m.ts); lancLocal=lancLocal.getFullYear()+'-'+('0'+(lancLocal.getMonth()+1)).slice(-2)+'-'+('0'+lancLocal.getDate()).slice(-2);
+    if(lancLocal!==hoje) return;
+    if(!r||String(m.ts)>String(r.ts)){ r=m; idx=i; }
+  });
+  if(!r) return null;
+  var depois=(S.rT||[]).some(function(m){ return m!==r&&m.tipo==='mudanca_pasto'&&!m._apagado&&_lbCons(m.lote)===_lbCons(r.lote)&&((m.dt||'')>(r.dt||'')||((m.dt||'')===(r.dt||'')&&String(m.ts||'')>String(r.ts||''))); });
+  if(depois) return null;
+  try{ if(localStorage.getItem('gpl_mud_ok_'+r.ts)) return null; }catch(e){}
+  return {r:r, idx:idx};
+}
+function _mudCardDesfazer(){
+  var el=document.getElementById('mud-desfazer'); if(!el) return;
+  var u=_mudMinhaUltima();
+  if(!u){ el.style.display='none'; el.innerHTML=''; return; }
+  var a=MAPA_AREAS.find(function(x){return x.id===_feedNormArea(u.r.destino);}), dl=a?a.label:u.r.destino;
+  el.innerHTML='<div style="background:#FFF8E1;border:1.5px solid #F9A825;border-radius:12px;padding:12px 14px;margin-bottom:10px;color:#5D4037;font-size:13px">'
+    +'Você mudou o <b>'+u.r.lote+'</b> para <b>'+dl+'</b> hoje.'
+    +'<div style="display:flex;gap:8px;margin-top:10px">'
+    +'<button onclick="_mudEstaCerto()" style="flex:1;padding:10px;background:#fff;border:1px solid #ccc;border-radius:9px;font-weight:700;color:#555;font-size:13px;cursor:pointer">Está certo</button>'
+    +'<button onclick="_mudDesfazer()" style="flex:1;padding:10px;background:#fff;border:1.5px solid #BA7517;border-radius:9px;font-weight:800;color:#854F0B;font-size:13px;cursor:pointer">Desfazer esta mudança</button></div></div>';
+  el.style.display='block';
+}
+function _mudEstaCerto(){
+  var u=_mudMinhaUltima(); if(u){ try{ localStorage.setItem('gpl_mud_ok_'+u.r.ts,'1'); }catch(e){} }
+  _mudCardDesfazer();
+}
+function _mudDesfazer(){
+  var u=_mudMinhaUltima(); if(!u) return _mudCardDesfazer();
+  feedExcluir('rT', u.idx);                       // mesma exclusão da Conferência: apaga na planilha e o lote volta pro lugar
+  setTimeout(function(){ try{ _sincMapa(); }catch(e){} try{ _mudCardDesfazer(); }catch(e){} }, 3500);
+}
 function rHomeMapa(){
   var cont = document.getElementById('home-mapa-pins');
   var wrap = document.getElementById('home-mapa-wrap');
@@ -1739,6 +1778,7 @@ function rHomeMapa(){
   });
 
   if(resumo) resumo.textContent = lotesAtivos ? lotesAtivos+' lote(s) · '+totalAnim+' animais' : 'Nenhum lote alocado';
+  try{ _mudCardDesfazer(); }catch(e){}
 
   // Métricas
   var hmAnim = document.getElementById('hm-animais');
@@ -14120,6 +14160,33 @@ function confirmarMudancaPasto(){
     else window._mudCancel=false;
   })();
   if(window._mudCancel) return;
+  _mudMostrarConfere(dest, loteNome);   // v7.71: mostra o resumo antes de gravar
+}
+// v7.71: tela "Confere antes de salvar" (dentro do mesmo modal) — Corrigir volta, Confirmar grava
+function _mudMostrarConfere(dest, loteNome){
+  var lt=(S.LOTES||[]).find(function(l){return _lbCons(l.nome)===_lbCons(loteNome);})||{};
+  var lab=function(v){ var a=MAPA_AREAS.find(function(x){return x.id===v||x.label===v||x.id===_feedNormArea(v);}); return a?a.label:(v||'—'); };
+  var dt=String((document.getElementById('mud-dt')||{}).value||TD).substring(0,10);
+  var box=document.getElementById('mud-confere'); if(!box) return _mudGravar();
+  document.getElementById('mud-form').style.display='none';
+  box.innerHTML='<div style="font-size:15px;font-weight:800;color:#1B5E20;margin-bottom:10px">Confere antes de salvar</div>'
+    +'<div style="background:#FFF8E1;border:1.5px solid #F9A825;border-radius:10px;padding:12px 14px;color:#5D4037;font-size:14px;line-height:1.8">'
+    +'<div style="font-size:17px;font-weight:800">'+loteNome+(lt.qtd?' · '+lt.qtd+' animais':'')+'</div>'
+    +'Sai de <b>'+lab(pastoSelecionadoNoMapa)+'</b><br>Entra em <b>'+lab(dest)+'</b><br>Dia <b>'+dt.split('-').reverse().join('/')+'</b></div>'
+    +'<div style="display:flex;gap:10px;margin-top:14px">'
+    +'<button onclick="_mudFecharConfere()" style="flex:1;padding:13px;background:#eee;border:none;border-radius:10px;font-weight:700;color:#555;font-size:14px;cursor:pointer">Corrigir</button>'
+    +'<button onclick="_mudGravar()" style="flex:1;padding:13px;background:#2E7D32;color:#fff;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer">Confirmar</button></div>';
+  box.style.display='block';
+}
+function _mudFecharConfere(){
+  var f=document.getElementById('mud-form'), c=document.getElementById('mud-confere');
+  if(f) f.style.display=''; if(c){ c.style.display='none'; c.innerHTML=''; }
+}
+function _mudGravar(){
+  var dest=(document.getElementById('mud-destino')||{}).value;
+  var loteNome=loteSelecionadoNoMapa||'';
+  _mudFecharConfere();
+  if(!dest||!loteNome) return;
   var areaOrigem=MAPA_AREAS.find(function(a){return a.label===pastoSelecionadoNoMapa||a.id===pastoSelecionadoNoMapa;});
   if(!S.MAPA_ALOC)S.MAPA_ALOC={};
   if(areaOrigem)delete S.MAPA_ALOC[areaOrigem.id];
@@ -14483,6 +14550,8 @@ function _montarContextoFazenda(){
       <span style="font-size:17px;font-weight:800;color:#2E7D32;display:flex;align-items:center;gap:7px"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7h13l-3-3"/><path d="M21 17H8l3 3"/></svg>Mudança de Pasto</span>
       <span onclick="document.getElementById('modal-mudanca-pasto').classList.remove('open')" style="cursor:pointer;font-size:26px;color:#aaa;line-height:1">&times;</span>
     </div>
+    <div id="mud-confere" style="display:none"></div>
+    <div id="mud-form">
     <div style="margin-bottom:12px">
       <label style="font-size:11px;font-weight:700;color:#888;text-transform:uppercase">Lote de Animais</label>
       <input id="mud-lote" readonly style="width:100%;padding:10px 12px;background:#f5f5f5;border:1px solid #ddd;border-radius:9px;font-size:14px;font-weight:700;color:#333;margin-top:4px;box-sizing:border-box">
@@ -14504,6 +14573,7 @@ function _montarContextoFazenda(){
     <div style="display:flex;gap:10px">
       <button onclick="document.getElementById('modal-mudanca-pasto').classList.remove('open')" style="flex:1;padding:13px;background:#eee;border:none;border-radius:10px;font-weight:700;color:#666;font-size:14px;cursor:pointer">Cancelar</button>
       <button onclick="confirmarMudancaPasto()" style="flex:1;padding:13px;background:#2E7D32;color:#fff;border:none;border-radius:10px;font-weight:800;font-size:14px;cursor:pointer">Confirmar</button>
+    </div>
     </div>
   </div>
 </div>
