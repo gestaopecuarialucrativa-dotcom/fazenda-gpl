@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.75</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.76</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -4044,6 +4044,13 @@ function _diaLancTxt(r){
   return txt;
 }
 function _diaLancLinha(r){ return _diaVerLanc() ? '<div style="font-size:11px;color:#185FA5;margin-top:2px">'+_diaLancTxt(r)+'</div>' : ''; }
+function _diaPagarGrupo(lst){
+  var ids=String(lst).split(',').map(Number).filter(function(i){ return S.rD[i]&&!S.rD[i].pago; });
+  if(!ids.length) return;
+  if(ids.length>1){ var r0=S.rD[ids[0]], tot=ids.reduce(function(a,i){return a+(S.rD[i].v||0);},0);
+    if(!confirm('Pagar '+ids.length+' diárias de '+r0.n+' (R$ '+tot+')?')) return; }
+  ids.forEach(function(i){ pagarDiaria(i); });
+}
 function _diaCal(nome, mes){
   var lista=(S.rD||[]).filter(function(r){ return r.tipo==='diaria'&&!r._apagado&&String(r.n||'')===String(nome); });
   if(!mes){ var pend=lista.filter(function(r){return !r.pago;}).map(function(r){return String(r.dt||'').substring(0,7);}).sort(); mes=pend.length?pend[pend.length-1]:TD.substring(0,7); }
@@ -4067,10 +4074,10 @@ function _diaCal(nome, mes){
   var mAnt=new Date(y,m-1,1), mProx=new Date(y,m+1,1);
   var fm=function(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); };
   var el=document.getElementById('dia-cal');
-  if(!el){ el=document.createElement('div'); el.id='dia-cal'; el.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px'; el.onclick=function(e){ if(e.target===el) el.remove(); }; document.body.appendChild(el); }
+  if(!el){ el=document.createElement('div'); el.id='dia-cal'; el.style.cssText='position:fixed;top:0;left:0;right:0;bottom:0;background:rgba(0,0,0,.45);z-index:9999;display:flex;align-items:center;justify-content:center;padding:14px;box-sizing:border-box'; el.onclick=function(e){ if(e.target===el) el.remove(); }; document.body.appendChild(el); }
   el.dataset.nome=nome; el.dataset.mes=mes;
   var esc=String(nome).replace(/'/g,"\\'");
-  el.innerHTML='<div style="background:#fff;border-radius:14px;padding:14px;width:100%;max-width:360px;max-height:88vh;overflow:auto">'
+  el.innerHTML='<div style="background:#fff;border-radius:14px;padding:14px;width:100%;max-width:360px;max-height:88vh;overflow:auto;box-sizing:border-box">'
     +'<div style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:16px;font-weight:800;color:#1B5E20">'+nome+'</span><span onclick="document.getElementById(\'dia-cal\').remove()" style="font-size:24px;color:#aaa;cursor:pointer;line-height:1">&times;</span></div>'
     +'<div style="display:flex;justify-content:space-between;align-items:center;margin:8px 0">'
     +'<button onclick="_diaCal(\''+esc+'\',\''+fm(mAnt)+'\')" style="border:1px solid #ddd;background:#fff;border-radius:8px;padding:4px 10px;cursor:pointer">‹</button>'
@@ -4103,14 +4110,30 @@ function rPanLista(){
       var rDs=filtrarPan((S.rD||[]).filter(function(r){return r.tipo==='diaria'&&!r._apagado&&!r.pago;}));
       rDs.sort(function(a,b){return (b.dt||'').localeCompare(a.dt||'');});
       if(!rDs.length){pl.innerHTML='<div style="font-size:12px;color:#aaa;text-align:center;padding:16px">Sem diárias pendentes.</div>';return;}
-      pl.innerHTML=rDs.map(function(r){
-        var gi=S.rD.indexOf(r);
-        var av=r.av==='otimo'?'<span class="bdg bg">Ótimo</span>':r.av==='bom'?'<span class="bdg ba">Bom</span>':'<span class="bdg br">Ruim</span>';
-        var bp=(!r.pago&&(r.v||0)>0)?'<button onclick="pagarDiaria('+gi+')" style="margin-top:6px;width:100%;padding:8px;font-size:12px;font-weight:700;background:#2E7D32;color:#fff;border:none;border-radius:8px;cursor:pointer">Marcar como paga</button>':'';
-        return '<div class="ri"><div class="rt"><span class="rn" onclick="_diaCal(\''+String(r.n||'').replace(/'/g,"\\'")+'\')" style="text-decoration:underline;cursor:pointer">'+r.n+'</span>'+av+' <b style="color:#1B5E20">R$ '+(r.v||0)+'</b></div>'
-          +'<div class="rd">'+_diaSem(r.dt)+' '+((r.dt||'').split('-').reverse().join('/'))+((r.srv)?' · '+r.srv:'')+((r.faz)?' · '+r.faz:'')+'</div>'
-          +_diaLancLinha(r)
-          +bp+'</div>';
+      // v7.76: um cartão por pessoa; dias seguidos com o mesmo serviço numa linha só
+      var porP={}; rDs.forEach(function(r){ var k=String(r.n||'?'); (porP[k]=porP[k]||[]).push(r); });
+      var pessoas=Object.keys(porP).map(function(k){ var l=porP[k].slice().sort(function(a,b){return String(a.dt).localeCompare(String(b.dt));});
+        return {n:k, l:l, tot:l.reduce(function(a,r){return a+(r.v||0);},0)}; }).sort(function(a,b){ return b.tot-a.tot || a.n.localeCompare(b.n); });
+      var _fd=function(dt){ return String(dt).substring(8,10)+'/'+String(dt).substring(5,7); };
+      pl.innerHTML=pessoas.map(function(P){
+        var grupos=[], g=null;
+        P.l.forEach(function(r){
+          var dAnt=g?new Date(String(g.l[g.l.length-1].dt).substring(0,10)+'T12:00:00'):null, dEst=new Date(String(r.dt).substring(0,10)+'T12:00:00');
+          var seguido=g&&!_diaVerLanc()&&String(g.l[0].srv||'')===String(r.srv||'')&&(g.l[0].v||0)===(r.v||0)&&Math.round((dEst-dAnt)/864e5)===1;
+          if(seguido) g.l.push(r); else { g={l:[r]}; grupos.push(g); }
+        });
+        var esc=String(P.n).replace(/'/g,"\\'");
+        var linhas=grupos.map(function(G){
+          var a=G.l[0], z=G.l[G.l.length-1], idx=G.l.map(function(r){return S.rD.indexOf(r);}).join(',');
+          var quando=G.l.length>1 ? _diaSem(a.dt)+' '+_fd(a.dt).substring(0,2)+' a '+_diaSem(z.dt)+' '+_fd(z.dt) : _diaSem(a.dt)+' '+_fd(a.dt);
+          return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #eee">'
+            +'<div style="font-size:12px;color:#333"><b>'+quando+'</b> · '+(a.srv||'')+(G.l.length>1?' · '+G.l.length+' dias':'')+(G.l.length===1?_diaLancLinha(a):'')+'</div>'
+            +'<button onclick="_diaPagarGrupo(\''+idx+'\')" style="flex-shrink:0;border:1.5px solid #2E7D32;background:#fff;color:#1B5E20;border-radius:8px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer">pagar</button></div>';
+        }).join('');
+        return '<div style="background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:10px 12px;margin-bottom:8px">'
+          +'<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:15px;font-weight:800;color:#222">'+P.n+'</span><span style="font-size:15px;font-weight:800;color:#1B5E20">R$ '+P.tot+'</span></div>'
+          +'<div style="font-size:12px;color:#777;margin:2px 0 6px">'+P.l.length+(P.l.length>1?' diárias':' diária')+' a pagar · <span onclick="_diaCal(\''+esc+'\')" style="color:#185FA5;text-decoration:underline;cursor:pointer">ver calendário</span></div>'
+          +linhas+'</div>';
       }).join('');
       if(_diaPodeVerLanc()) pl.innerHTML='<div style="text-align:right;margin:-2px 0 6px"><label style="font-size:12px;color:#666;cursor:pointer"><input type="checkbox" '+(_diaVerLanc()?'checked':'')+' onchange="_diaSetVerLanc(this.checked)" style="vertical-align:-2px"> ver quando foi lançado</label></div>'+pl.innerHTML;
     } else {
