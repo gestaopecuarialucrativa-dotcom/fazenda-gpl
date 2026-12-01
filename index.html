@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.79</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.80</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -1238,6 +1238,9 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
     <div id="dashboard-container"></div>
   </div>
 
+  <!-- v7.80: CHUVA DO MÊS -->
+  <div id="rel-chuva" style="display:none"></div>
+
   <!-- ABA COMPRA (planejamento de pedido de suplemento) -->
   <div id="rel-compra" style="display:none">
     <div class="card" style="padding:14px;margin-bottom:10px">
@@ -1742,9 +1745,79 @@ function _chuvaCarregar(forcar){
   var faz=CU&&CU.fs&&CU.fs.length?CU.fs[0]:Object.keys(S.FAZ||{})[0]||'';
   var cb='_chv_'+Date.now(), s=document.createElement('script');
   var fim=function(){ window._chuvaBusy=false; try{delete window[cb];}catch(e){} if(s.parentNode)s.parentNode.removeChild(s); };
-  window[cb]=function(r){ fim(); if(r&&r.ok){ r._em=Date.now(); try{ localStorage.setItem('gpl_chuva',JSON.stringify(r)); }catch(e){} _chuvaCard(); } };
+  window[cb]=function(r){ fim(); if(r&&r.ok){ r._em=Date.now(); try{ localStorage.setItem('gpl_chuva',JSON.stringify(r)); }catch(e){} _chuvaCard(); try{ var rc=document.getElementById('rel-chuva'); if(rc&&rc.style.display!=='none') rChuvaMes(); }catch(e){} } };
   s.onerror=fim; s.src=getFazGasUrl(faz)+'?acao=chuva_ler&callback='+cb+'&t='+Date.now();
   document.body.appendChild(s);
+}
+// v7.80: CHUVA DO MÊS (aba Relatório) — calendário, total, lista dos dias e PDF
+var _chvMes=null;
+var _MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+function _chvDados(mes){
+  var c=_chuvaCache(), dias=(c&&c.dias)||[], ano=mes.substring(0,4), por={}, tot=0, tAno=0, n=0, mx=null;
+  dias.forEach(function(d){ var mm=Number(d.mm)||0; if(!d.dia) return;
+    if(d.dia.substring(0,4)===ano&&d.dia.substring(0,7)<=mes) tAno+=mm;
+    if(d.dia.substring(0,7)!==mes) return;
+    por[d.dia]=d; tot+=mm; if(mm>0){ n++; if(!mx||mm>(Number(mx.mm)||0)) mx=d; } });
+  var lista=Object.keys(por).sort().map(function(k){return por[k];}).filter(function(d){return (Number(d.mm)||0)>0;});
+  return {por:por, tot:tot, tAno:tAno, n:n, mx:mx, lista:lista, ultima:c&&c.ultima, tem:!!(c&&c.dias)};
+}
+function _chvF(n){ return (Math.round(n*10)/10).toLocaleString('pt-BR'); }
+function _chvBr(d){ return d.split('-').reverse().slice(0,2).join('/'); }
+function _chvNomeMes(mes){ return _MESES[parseInt(mes.substring(5,7),10)-1]+' '+mes.substring(0,4); }
+function _chvCor(mm){ return mm>=15?['#378ADD','#fff']:mm>=6?['#85B7EB','#0C447C']:mm>0?['#B5D4F4','#0C447C']:['#f3f5f3','#aaa']; }
+function _chvLinha(d){ var mm=Number(d.mm)||0; return _diaSem(d.dia)+' '+_chvBr(d.dia)+'|'+_chvF(mm)+' mm'+(d.int?' · '+String(d.int).toLowerCase():'')+(d.hora?' às '+d.hora:''); }
+function _chvAndar(k){ var y=parseInt(_chvMes.substring(0,4),10), m=parseInt(_chvMes.substring(5,7),10)+k; if(m<1){m=12;y--;} if(m>12){m=1;y++;} var nv=y+'-'+('0'+m).slice(-2); if(nv>TD.substring(0,7)) return; _chvMes=nv; rChuvaMes(); }
+function rChuvaMes(){
+  var el=document.getElementById('rel-chuva'); if(!el) return;
+  if(!_chvMes) _chvMes=TD.substring(0,7);
+  var D=_chvDados(_chvMes), atual=_chvMes===TD.substring(0,7);
+  var kp=function(v,l,az){ return '<div style="background:'+(az?'#E6F1FB':'#f3f5f3')+';border-radius:10px;padding:10px 6px;text-align:center"><div style="font-size:'+(az?20:16)+'px;font-weight:800;color:'+(az?'#0C447C':'#333')+'">'+v+'</div><div style="font-size:11px;color:'+(az?'#185FA5':'#777')+'">'+l+'</div></div>'; };
+  var y=parseInt(_chvMes.substring(0,4),10), m=parseInt(_chvMes.substring(5,7),10), nd=new Date(y,m,0).getDate(), pri=new Date(y,m-1,1).getDay();
+  var cal=''; for(var i=0;i<pri;i++) cal+='<div></div>';
+  for(var d=1;d<=nd;d++){ var k=_chvMes+'-'+('0'+d).slice(-2), r=D.por[k], mm=r?(Number(r.mm)||0):0, c=_chvCor(mm), fut=k>TD;
+    cal+='<div style="background:'+(fut?'#fff':c[0])+';color:'+(fut?'#ccc':c[1])+';border-radius:6px;padding:3px 0;min-height:34px;text-align:center;font-size:11px'+(k===TD?';outline:2px solid #1B5E20':'')+'"><div>'+d+'</div>'+(mm?'<div style="font-weight:800">'+_chvF(mm)+'</div>':'')+'</div>'; }
+  var lista=D.lista.slice().reverse().map(function(r){ var p=_chvLinha(r).split('|'); return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f0f0f0;font-size:13px"><span>'+p[0]+'</span><span style="color:#0C447C;font-weight:600">'+p[1]+'</span></div>'; }).join('');
+  var lido=D.ultima&&D.ultima.quando?String(D.ultima.quando):'';
+  el.innerHTML='<div class="card" style="padding:14px;margin-bottom:10px">'
+    +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">'
+    +'<div onclick="_chvAndar(-1)" style="cursor:pointer;padding:4px 12px;font-size:20px;color:#555">‹</div>'
+    +'<div style="font-size:16px;font-weight:800;color:#1B5E20">'+_chvNomeMes(_chvMes)+'</div>'
+    +'<div onclick="_chvAndar(1)" style="cursor:pointer;padding:4px 12px;font-size:20px;color:'+(atual?'#ddd':'#555')+'">›</div></div>'
+    +(D.tem?'':'<div style="background:#FFF8E1;border-radius:8px;padding:8px 10px;font-size:12px;color:#7a5a00;margin-bottom:10px">Ainda não carregou a chuva. Precisa de internet uma vez para buscar na planilha.</div>')
+    +'<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px">'
+    +kp(_chvF(D.tot)+' mm','no mês',1)+kp(D.n+(D.n===1?' dia':' dias'),'com chuva',1)
+    +kp(D.mx?_chvF(Number(D.mx.mm))+' mm':'—',D.mx?'maior · '+_diaSem(D.mx.dia)+' '+_chvBr(D.mx.dia):'maior chuva')+kp(_chvF(D.tAno)+' mm','no ano até este mês')+'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px;font-size:11px;text-align:center;color:#999;margin-bottom:3px"><div>D</div><div>S</div><div>T</div><div>Q</div><div>Q</div><div>S</div><div>S</div></div>'
+    +'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">'+cal+'</div>'
+    +'<div style="font-size:11px;color:#999;margin:6px 0 10px">Azul mais forte = choveu mais'+(lido?' · última leitura '+lido.substring(8,10)+'/'+lido.substring(5,7)+' às '+lido.substring(11,16):'')+'</div>'
+    +(lista||'<div style="font-size:13px;color:#888;padding:8px 0">Sem chuva registrada neste mês.</div>')
+    +'<button onclick="gerarPDFChuvaMes()" style="width:100%;margin-top:12px;padding:12px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer">PDF do mês</button>'
+    +'</div>';
+}
+function gerarPDFChuvaMes(){
+  if(!_chvMes) _chvMes=TD.substring(0,7);
+  var D=_chvDados(_chvMes), faz=(CU&&CU.fs&&CU.fs[0])?CU.fs[0]:(Object.keys(S.FAZ||{})[0]||'');
+  var y=parseInt(_chvMes.substring(0,4),10), m=parseInt(_chvMes.substring(5,7),10), nd=new Date(y,m,0).getDate(), pri=new Date(y,m-1,1).getDay();
+  var cal='<tr>'; for(var i=0;i<pri;i++) cal+='<td></td>';
+  for(var d=1;d<=nd;d++){ var k=_chvMes+'-'+('0'+d).slice(-2), r=D.por[k], mm=r?(Number(r.mm)||0):0, c=_chvCor(mm);
+    if((pri+d-1)%7===0&&d>1) cal+='</tr><tr>';
+    cal+='<td style="background:'+c[0]+';color:'+c[1]+'"><div>'+d+'</div><b>'+(mm?_chvF(mm):'&nbsp;')+'</b></td>'; }
+  cal+='</tr>';
+  var kp=function(v,l){ return '<div class="k"><b>'+v+'</b><span>'+l+'</span></div>'; };
+  var lin=D.lista.map(function(r){ return '<tr><td>'+_diaSem(r.dia)+' '+r.dia.split('-').reverse().join('/')+'</td><td style="text-align:right"><b>'+_chvF(Number(r.mm)||0)+' mm</b></td><td>'+(r.hora||'')+'</td><td>'+(r.int||'')+'</td></tr>'; }).join('')||'<tr><td colspan="4" style="color:#888">Sem chuva registrada neste mês.</td></tr>';
+  var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Chuva '+_chvNomeMes(_chvMes)+' — GPL</title><style>body{font-family:Arial,"Segoe UI",Roboto,sans-serif;padding:20px;color:#222;max-width:800px;margin:0 auto;background:#fff}'+_pdfTimbreCss()
+    +'.ks{display:flex;gap:10px;margin:14px 0}.k{flex:1;background:#E6F1FB;border-radius:10px;padding:10px 6px;text-align:center}.k b{display:block;font-size:20px;color:#0C447C}.k span{font-size:11px;color:#185FA5}'
+    +'.cal{width:100%;border-collapse:separate;border-spacing:3px;margin:8px 0 4px}.cal th{font-size:10px;color:#999;font-weight:600}.cal td{width:14.28%;height:40px;border-radius:5px;text-align:center;font-size:10px;vertical-align:top;padding-top:3px}.cal td b{font-size:12px;display:block}'
+    +'.ls{width:100%;border-collapse:collapse;font-size:12px;margin-top:10px}.ls th{text-align:left;border-bottom:1.5px solid #dfe8dc;padding:6px;color:#1B5E20}.ls td{padding:6px;border-bottom:1px solid #f0f0f0}'
+    +'@media print{button{display:none!important}}</style></head><body>'
+    +'<button onclick="window.print()" class="no-print" style="background:#1B5E20;color:#fff;padding:10px 24px;border:none;border-radius:8px;cursor:pointer;font-size:13px;margin-bottom:12px">Imprimir / Salvar PDF</button>'
+    +_pdfTimbre('Chuva — '+_chvNomeMes(_chvMes),'Pluviômetro da sede',faz)
+    +'<div class="ks">'+kp(_chvF(D.tot)+' mm','no mês')+kp(D.n,'dias com chuva')+kp(D.mx?_chvF(Number(D.mx.mm))+' mm':'—',D.mx?'maior · '+_chvBr(D.mx.dia):'maior chuva')+kp(_chvF(D.tAno)+' mm','no ano até o mês')+'</div>'
+    +'<table class="cal"><tr><th>Dom</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th></tr>'+cal+'</table>'
+    +'<table class="ls"><tr><th>Dia</th><th style="text-align:right">Chuva</th><th>Hora mais forte</th><th>Intensidade</th></tr>'+lin+'</table>'
+    +_pdfRodape()+'</body></html>';
+  var w=window.open('','_blank'); if(!w){ alert('O navegador bloqueou a janela do PDF. Libere pop-ups para este site.'); return; }
+  w.document.write(html); w.document.close(); setTimeout(function(){ try{w.print();}catch(e){} },600);
 }
 function _chuvaCard(){
   var el=document.getElementById('home-chuva'); if(!el) return;
@@ -8315,16 +8388,16 @@ function rCargaModulo(){
 function sp_relatorio_init(){
   relVoltar();
 }
-var _REL_SEC=['rel-dia','ia-perg','bol-sem','rel-fazenda','rel-pagamentos','rel-dashboard','rel-compra'];
+var _REL_SEC=['rel-chuva','rel-dia','ia-perg','bol-sem','rel-fazenda','rel-pagamentos','rel-dashboard','rel-compra'];
 function _relIc(p){return '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+p+'</svg>';}
 function relGrid(){
   var el=document.getElementById('rel-grid'); if(!el)return;
-  var I={dia:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',ia:'<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>',bol:'<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/>',dashboard:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>',fazenda:'<path d="M12 21V11M12 11C12 6 8 4 4 4c0 4 3 7 8 7zM12 13c0-4 4-6 8-6 0 4-3 6-8 6"/>',pagamentos:'<path d="M12 2v20M17 6H9.5a3 3 0 000 6h5a3 3 0 010 6H6"/>',compra:'<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l3 12h11l2-8H6"/>'};
+  var I={dia:'<rect x="3" y="4" width="18" height="17" rx="2"/><path d="M3 9h18M8 2v4M16 2v4"/>',ia:'<path d="M12 3l2 5 5 2-5 2-2 5-2-5-5-2 5-2z"/>',bol:'<path d="M4 4h16v16H4z"/><path d="M8 8h8M8 12h8M8 16h5"/>',dashboard:'<path d="M3 3v18h18"/><path d="M7 14l4-4 3 3 5-6"/>',fazenda:'<path d="M12 21V11M12 11C12 6 8 4 4 4c0 4 3 7 8 7zM12 13c0-4 4-6 8-6 0 4-3 6-8 6"/>',chuva:'<path d="M7 15a4 4 0 0 1 0-8 5 5 0 0 1 9.6-1.3A4 4 0 0 1 17 14"/><path d="M9 18l-1 3M13 18l-1 3M17 17l-1 3"/>',pagamentos:'<path d="M12 2v20M17 6H9.5a3 3 0 000 6h5a3 3 0 010 6H6"/>',compra:'<circle cx="9" cy="20" r="1"/><circle cx="18" cy="20" r="1"/><path d="M2 3h3l3 12h11l2-8H6"/>'};
   var card=function(k,t,sub){return '<div onclick="relAbrir(\''+k+'\')" style="background:#fff;border:1px solid #e3e8e3;border-radius:14px;padding:14px;min-height:92px;cursor:pointer"><div style="width:38px;height:38px;border-radius:10px;background:#E8F5E9;display:flex;align-items:center;justify-content:center;margin-bottom:8px">'+_relIc(I[k])+'</div><div style="font-weight:800;font-size:14px;color:#222">'+t+'</div><div style="font-size:11px;color:#777;margin-top:2px">'+sub+'</div></div>';};
   var sec=function(t,c){return '<div style="font-size:11px;font-weight:800;color:#888;letter-spacing:.06em;margin:14px 0 8px">'+t+'</div><div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">'+c+'</div>';};
   var cons=CU&&CU.r==='Consultor';
   el.innerHTML='<div style="font-size:18px;font-weight:800;color:#1B5E20">Relatórios</div><div style="font-size:12px;color:#666">Toque no que você quer ver</div>'
-    +sec('ACOMPANHAMENTO',card('dia','Relatório do Dia','Dia, semana ou mês')+card('ia','Pergunte à IA','Pergunta livre sobre a fazenda')+card('dashboard','Dashboard','Animais, UA/ha, dias no pasto')+(cons?card('bol','Boletim semanal','Recado do consultor ao proprietário'):''))
+    +sec('ACOMPANHAMENTO',card('dia','Relatório do Dia','Dia, semana ou mês')+card('ia','Pergunte à IA','Pergunta livre sobre a fazenda')+card('dashboard','Dashboard','Animais, UA/ha, dias no pasto')+(cons?card('bol','Boletim semanal','Recado do consultor ao proprietário'):'')+card('chuva','Chuva do mês','Calendário, total e PDF'))
     +sec('FAZENDA E FINANCEIRO',card('fazenda','Relatório da Fazenda','Lotação, módulos, rotação')+card('pagamentos','Pagamentos','Diárias por período'))
     +sec('COMPRAS',card('compra','Planejamento de Compra','Sacos p/ 30, 60, 90 dias · PDF cotação'));
 }
@@ -8342,6 +8415,7 @@ function relAbrir(k){
   if(k==='dia'){_relDiaOpen=true;mostra('rel-dia');try{rRelatorioDia();}catch(e){console.error(e);}}
   else if(k==='ia'){mostra('ia-perg');try{rIaPerg();}catch(e){}}
   else if(k==='bol'){mostra('bol-sem');try{rBoletim();}catch(e){}}
+  else if(k==='chuva'){mostra('rel-chuva');try{rChuvaMes();_chuvaCarregar();}catch(e){console.error(e);}}
   else {rRelTab(k);if(k==='fazenda')try{rRelFazendaPreview();}catch(e){}}
   window.scrollTo(0,0);
 }
