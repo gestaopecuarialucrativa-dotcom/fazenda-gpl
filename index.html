@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.82</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 01/12/2026 v7.83</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -5363,7 +5363,7 @@ function syncAgora(silencioso){
           showOk('\u2705 Confirmado na planilha.');
         } else {
           var _m = _syncErroDetalhe || 'n\u00e3o confirmado';
-          showOk('\u26a0\ufe0f N\u00e3o confirmou: '+_m+'. Toque em Sincronizar pra tentar.','#C62828');
+          showOk('\u26a0\ufe0f '+erros+' n\u00e3o confirmado(s): '+_m+'. Vai tentar de novo sozinho.','#B7791F');
         }
         _syncErroDetalhe='';
         return;
@@ -5371,7 +5371,9 @@ function syncAgora(silencioso){
       if(erros===0){
         alert('✅ Dados salvos com sucesso na planilha! ('+enviados+' registro(s) enviado(s))');
       } else {
-        alert('⚠️ '+enviados+' enviado(s), '+erros+' com erro. Os dados com erro ficaram guardados no celular.');
+        var _lst=(S.queue||[]).slice(0,8).map(function(q){ return '• '+(q._acao==='atualizar_diaria'?'Pagamento diária':(q.tipo||'lançamento'))+' '+(q.n||q.lote||'')+' '+String(q.dt||'').split('-').reverse().join('/'); }).join('\n');
+        alert('⚠️ '+enviados+' enviado(s), '+erros+' não confirmado(s) pela planilha'+(_syncErroDetalhe?' ('+_syncErroDetalhe+')':'')+'.\n\n'+_lst+((S.queue||[]).length>8?'\n… e mais '+((S.queue||[]).length-8):'')+'\n\nFicam guardados e o app tenta de novo sozinho.');
+        _syncErroDetalhe='';
       }
       return;
     }
@@ -8530,7 +8532,7 @@ function pdfModalImprimir(){
 }
 // ══════════════════════
 var _syncErroDetalhe=''; // v7.68: era lida antes de existir e travava o aviso de erro do envio
-function initSync(){atualizarSync();window.addEventListener('online',()=>{atualizarSync();if(S.queue.length>0)syncAgora();});window.addEventListener('offline',()=>atualizarSync());setInterval(()=>{if(navigator.onLine&&S.queue.length>0&&S.cfgGS)syncAgora();},30000);}
+function initSync(){atualizarSync();window.addEventListener('online',()=>{atualizarSync();if(S.queue.length>0)syncAgora(true);});window.addEventListener('offline',()=>atualizarSync());setInterval(()=>{if(navigator.onLine&&S.queue.length>0&&S.cfgGS)syncAgora();},30000);}
 
 // ═══ NUVEM ═══
 function updCloudStatus(st){const el=document.getElementById('cloud-status');if(!el)return;const M={saving:'Salvando...',loading:'Carregando...',ok:'Nuvem OK',err:(navigator.onLine?'Sem resposta':'Offline')};const txt=M[st]||'';el.textContent=txt;if(!txt){el.style.background='transparent';el.style.color='transparent';el.style.border='0';el.style.padding='0';return;}el.style.padding='2px 8px';el.style.borderRadius='10px';el.style.whiteSpace='nowrap';if(st==='err'){el.style.background='#FF6F00';el.style.color='#fff';el.style.border='0';}else if(st==='ok'){el.style.background='rgba(255,255,255,.18)';el.style.color='#fff';el.style.border='1px solid rgba(255,255,255,.25)';}else{el.style.background='rgba(255,255,255,.14)';el.style.color='#fff';el.style.border='0';}}
@@ -8805,9 +8807,19 @@ function _carregarNuvemReal(cb){
               }
               if(r._apagado){ apagadosLocal[k] = true; }
             });
+            // v7.83: a planilha já diz que está paga → marca como enviada e tira da fila
+            var pagoNuvem = {};
+            cfg.rD.forEach(function(r){ if(r && r.pago) pagoNuvem[_kDiaria(r)] = true; });
+            if(S.queue && S.queue.length){
+              S.queue = S.queue.filter(function(q){
+                if(!q || q._acao!=='atualizar_diaria') return true;
+                return !pagoNuvem[_kDiaria(q)];
+              });
+            }
             S.rD = cfg.rD.map(function(r){
               var k = _kDiaria(r);
               var out = r;
+              if(pagoNuvem[k]) out = Object.assign({},out,{_envioPago:true});
               if(pagosLocal[k]){
                 out = Object.assign({},r,{pago:true,pago_por:pagosLocal[k].pago_por,pago_dt:pagosLocal[k].pago_dt});
               }
@@ -13615,6 +13627,7 @@ function marcarFCSelecionadosComoPago(semConfirmar){
       r.pago     = true;
       r.pago_por = CU ? CU.n.split(' ')[0] : 'Sistema';
       r.pago_dt  = TD;
+      r._pagoAgora = true;
       marcados++;
     });
     // Despesas avulsas (agrupadas por quem recebe = rec, ou "Despesas da fazenda")
@@ -13644,7 +13657,8 @@ function marcarFCSelecionadosComoPago(semConfirmar){
     if(S.cfgGS){
       S.queue=S.queue||[];
       (S.rD||[]).forEach(function(r){
-        if(r.pago && !r._envioPago && !r._pgFila){
+        if(r._pagoAgora && !r._pgFila){
+          delete r._pagoAgora;
           r._pgFila=_uid();
           S.queue.push({_acao:'atualizar_diaria', uid:r._pgFila, tipo:'atualizar_diaria',
             dt:r.dt, n:r.n, srv:r.srv||'', v:r.v, st:'Pago', pago_por:r.pago_por, faz:r.faz||''});
