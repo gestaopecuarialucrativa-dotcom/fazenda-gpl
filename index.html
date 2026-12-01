@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.76</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.78</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -3028,10 +3028,14 @@ function _bolDados(qual){
   }).sort(function(a,b){ var na=parseInt((a.lote.match(/\d+/)||[9999])[0]), nb=parseInt((b.lote.match(/\d+/)||[9999])[0]); return na-nb; });
   var estoque=(rd.estoque||[]).filter(function(e){return (parseFloat(e.saldo)||0)>0;}).map(function(e){return {nome:e.produto, saldo:e.saldo+' saco'+(e.saldo===1?'':'s'), dias:e.dias, comprar:(e.dias!=null&&e.dias<15)};});
   (rd.feno||[]).forEach(function(f){ if(!((parseFloat(f.saldo)||0)>0)) return; estoque.push({nome:'Feno '+f.tipo, saldo:f.saldo+' '+f.u+(f.saldo===1?'':'s'), dias:f.dias, semHist:f.semHist, comprar:(f.dias!=null&&f.dias<15)}); });
-  var mud=(S.rT||[]).filter(function(r){return !r._apagado&&r.tipo==='mudanca_pasto'&&noP(r.dt);}).map(function(r){return {lote:_lbCons(r.lote), de:r.origem||'', para:r.destino||'', dt:r.dt};});
+  var mud=(S.rT||[]).filter(function(r){return !r._apagado&&r.tipo==='mudanca_pasto'&&noP(r.dt);}).map(function(r){return {lote:_lbCons(r.lote), de:r.origem?_piqLabel(r.origem):'', para:_piqLabel(r.destino||''), dt:r.dt};});
+  // v7.78: chuva da semana (aba 🌧️ Chuva)
+  var chuvaB=null; try{ var _cb=_chuvaCache(); if(_cb&&_cb.dias){ var mm=0,nd=0,mx=null,mesB=String(j.fimDados||j.fim).substring(0,7),sm=0;
+    _cb.dias.forEach(function(x){ var v=Number(x.mm)||0; if(x.dia>=j.ini&&x.dia<=j.fim){ mm+=v; if(v>0){ nd++; if(!mx||v>mx.mm) mx=x; } } if(x.dia.substring(0,7)===mesB) sm+=v; });
+    chuvaB={mm:Math.round(mm*10)/10, nDias:nd, maxDia:mx?mx.dia:'', maxMm:mx?Number(mx.mm):0, mes:Math.round(sm*10)/10}; } }catch(eCb){}
   var ori=Object.keys(S.ORIENT||{}).filter(function(k){ return !_consVencida((S.ORIENT[k]||{}).dt); }).map(function(k){ var o=S.ORIENT[k], p=k.split('||'); return {lote:p[0], prod:p[1], sacos:o.sacos, freq:o.freq, dt:o.dt, vistos:o.vistos||[]}; });
   var tot=_bolTotais(j.ini,j.fimDados), pIni=_somaDias(j.ini,-7), ant=_bolTotais(pIni,_somaDias(pIni,j.dias-1));
-  return {fazenda:rd.fazenda, janela:j, tot:tot, ant:ant, cabDiaRS:(totCab>0?tot.custo/totCab/j.dias:0), cab:totCab, nLotes:lotes.filter(function(x){return !x.vendido;}).length, sacos:totSac, rolos:totRol, lotes:lotes, estoque:estoque, mudancas:mud, orientacoes:ori, vendas:vendas};
+  return {chuva:chuvaB, fazenda:rd.fazenda, janela:j, tot:tot, ant:ant, cabDiaRS:(totCab>0?tot.custo/totCab/j.dias:0), cab:totCab, nLotes:lotes.filter(function(x){return !x.vendido;}).length, sacos:totSac, rolos:totRol, lotes:lotes, estoque:estoque, mudancas:mud, orientacoes:ori, vendas:vendas};
 }
 function _bolResumoGet(ini){ return ((S.BOL_RESUMO||{})[ini])||''; }
 function _bolResumoSet(ini,t){ if(!S.BOL_RESUMO)S.BOL_RESUMO={}; S.BOL_RESUMO[ini]=t; try{salvarLocal();}catch(e){} }
@@ -3121,7 +3125,9 @@ function _bolGerarPDF(){
     return '<div style="font-size:9px;font-weight:700;color:#555">'+(v>0?'▲ ':'▼ ')+Math.round(Math.abs(v)*100)+'% vs semana anterior</div>'; };
   var kpi2=function(v,l,extra){return '<div style="flex:1;background:#F1F8E9;border-radius:8px;padding:8px 6px;text-align:center"><b style="display:block;font-size:17px;color:#1B5E20">'+v+'</b><span style="font-size:9.5px;color:#65766a">'+l+'</span>'+(extra||'')+'</div>';};
   var c=(resumo?'<div style="margin:12px 0 4px;background:#1B5E20;color:#fff;border-radius:8px;padding:10px 12px;font-size:13px;font-weight:700;line-height:1.45">'+esc(resumo)+'</div>':'');
-  c+='<div style="display:flex;gap:8px;margin:12px 0">'+kpi(_fmtN(d.cab,0),'cabeças hoje'+((d.vendas||[]).length?'<br>+'+_fmtN(d.vendas.reduce(function(a,v){return a+v.qtd;},0),0)+' vendidas':''))+kpi(d.nLotes,'lotes')+kpi2(_fmtN(d.sacos,0),'sacos de suplemento',seta(d.tot.sacos,d.ant.sacos))+kpi2(_fmtN(d.rolos,0),'rolos de feno',seta(d.tot.rolos,d.ant.rolos))+'</div>';
+  c+='<div style="display:flex;gap:8px;margin:12px 0">'+kpi(_fmtN(d.cab,0),'cabeças hoje'+((d.vendas||[]).length?'<br>+'+_fmtN(d.vendas.reduce(function(a,v){return a+v.qtd;},0),0)+' vendidas':''))+kpi(d.nLotes,'lotes')+kpi2(_fmtN(d.sacos,0),'sacos de suplemento',seta(d.tot.sacos,d.ant.sacos))+kpi2(_fmtN(d.rolos,0),'rolos de feno',seta(d.tot.rolos,d.ant.rolos))
+    +(d.chuva?'<div style="flex:1;background:#E6F1FB;border-radius:8px;padding:8px 6px;text-align:center"><b style="display:block;font-size:17px;color:#0C447C">'+(d.chuva.mm>0?_fmtN(d.chuva.mm,(Math.round(d.chuva.mm*10)%10)?1:0)+' mm':'0 mm')+'</b><span style="font-size:9.5px;color:#185FA5">chuva na semana</span></div>':'')+'</div>';
+  if(d.chuva) c+='<div style="font-size:11px;color:#185FA5;margin:-6px 0 10px">'+(d.chuva.mm>0?('Choveu em '+d.chuva.nDias+' dia'+(d.chuva.nDias===1?'':'s')+' · maior: '+_diaSem(d.chuva.maxDia)+' '+fd(d.chuva.maxDia)+', '+_fmtN(d.chuva.maxMm,(Math.round(d.chuva.maxMm*10)%10)?1:0)+' mm'):'Sem chuva na semana')+' · no mês: '+_fmtN(d.chuva.mes,(Math.round(d.chuva.mes*10)%10)?1:0)+' mm</div>';
   if(d.tot.perdaKg>0) c+='<div style="margin:-4px 0 12px;background:#E3F2FD;border-left:3px solid #1565C0;border-radius:6px;padding:7px 10px;font-size:11.5px"><b>Perda da semana:</b> '+_fmtN(d.tot.perdaKg,0)+' kg de produto molhado/estragado jogado fora'+(comR&&d.tot.perdaRS>0?' (R$ '+_fmtN(d.tot.perdaRS,0)+')':'')+'</div>';
   if(comR&&d.tot.custo>0){ var _ln=function(t){return '<div style="font-size:9.5px;color:#65766a">'+t+'</div>';}, _cd=(d.cab||0)*(j.dias||1);
     var qSem=[]; if(d.tot.kgSup>0) qSem.push(_fmtN(d.tot.kgSup,0)+' kg suplemento'); if(d.tot.kgFeno>0) qSem.push(_fmtN(d.tot.kgFeno,0)+' kg feno');
@@ -6151,9 +6157,19 @@ function _relDiaDados(per){
   var gasto=0; diarias.forEach(function(x){gasto+=x.v;});
   (S.rDesp||[]).forEach(function(r){ if(r._apagado)return; if(!noPer(r.dt))return; gasto+=(parseFloat(r.val)||0); });
   var faz=(CU&&CU.fs&&CU.fs[0])?CU.fs[0]:(Object.keys(S.FAZ||{})[0]||'');
+  // v7.77: piquete pelo nome do mapa; estoque zerado/negativo não vira "ok"; chuva do período
+  lotesPasto.forEach(function(l){ l.pasto=_piqLabel(l.pasto); });
+  mudancas.forEach(function(m){ m.de=m.de?_piqLabel(m.de):''; m.para=_piqLabel(m.para); });
+  estoque.forEach(function(e){ if(e.saldo<=0){ e.zero=true; e.dias=null; } });
+  var chuva=null; try{ var _cc=_chuvaCache();
+    if(_cc&&_cc.dias){ var mmP=0, maxD=null, ini7=_somaDias(hojeISO,-6), mes=hojeISO.substring(0,7), s7=0, sm=0;
+      _cc.dias.forEach(function(x){ var mm=Number(x.mm)||0;
+        if(x.dia>=iniISO&&x.dia<=fimISO){ mmP+=mm; if(mm>0&&(!maxD||mm>maxD.mm)) maxD=x; }
+        if(x.dia>=ini7&&x.dia<=hojeISO) s7+=mm; if(x.dia.substring(0,7)===mes) sm+=mm; });
+      chuva={mm:Math.round(mmP*10)/10, hora:(maxD&&maxD.hora)?maxD.hora:'', dia:maxD?maxD.dia:'', semana:Math.round(s7*10)/10, mes:Math.round(sm*10)/10}; } }catch(eCh){}
   return {fazenda:faz, periodo:per, titulo:titulo, rangeTxt:rangeTxt,
     hojeBR:p2(h.getDate())+'/'+p2(h.getMonth()+1)+'/'+h.getFullYear(), alerta:15,
-    consumo:consumo, diarias:diarias, lotesPasto:lotesPasto, mudancas:mudancas, estoque:estoque, feno:feno, semTrato:semTrato, gasto:Math.round(gasto*100)/100};
+    consumo:consumo, diarias:diarias, lotesPasto:lotesPasto, mudancas:mudancas, estoque:estoque, feno:feno, semTrato:semTrato, chuva:chuva, gasto:Math.round(gasto*100)/100};
 }
 // ── PERGUNTE À IA (consultor) — responde com os números da fazenda (últimos 30 dias) ──
 var _iaPergUlt=null, _iaPergRodando=false, _iaSaldo=null, _iaSaldoPedido=false;
@@ -6318,6 +6334,12 @@ function _iaPerguntar(txt){
 }
 function _relDiaToggle(){ _relDiaOpen=!_relDiaOpen; rRelatorioDia(); }
 function _relDiaSetPer(p){ _relDiaPer=p; _relDiaOpen=true; rRelatorioDia(); }
+function _piqLabel(v){
+  var id=_feedNormArea(v); if(!id) return v||'—';
+  var a=(typeof MAPA_AREAS!=='undefined')?MAPA_AREAS.find(function(x){return x.id===id;}):null;
+  if(!a) return v;
+  return (/^PA/.test(a.id)&&/^M\d/.test(String(a.label))) ? a.label+' ('+a.id+')' : a.label;
+}
 function rRelatorioDia(){
   var el=document.getElementById('rel-dia'); if(!el)return;
   var d=_relDiaDados(); el._dados=d;
@@ -6334,6 +6356,10 @@ function rRelatorioDia(){
   var chip=function(p,t){return '<div onclick="_relDiaSetPer(\''+p+'\')" style="flex:1;text-align:center;font-size:12px;font-weight:700;padding:7px 0;border-radius:8px;cursor:pointer;background:'+(_relDiaPer===p?'#1B5E20':'#f0f0f0')+';color:'+(_relDiaPer===p?'#fff':'#555')+'">'+t+'</div>';};
   var body='<div style="padding:0 14px 12px">'
     +'<div style="display:flex;gap:6px;margin:2px 0 8px">'+chip('dia','Dia')+chip('semana','Semana')+chip('mes','Mês')+'</div>';
+  if(d.chuva){ var _fmm=function(n){return (Math.round(n*10)/10).toLocaleString('pt-BR')+' mm';};
+    body+=h3('Chuva');
+    body+=lin('<span>'+(d.periodo==='dia'?'ontem':(d.periodo==='semana'?'na semana':'no mês'))+'</span>','<b style="color:#0C447C">'+(d.chuva.mm>0?_fmm(d.chuva.mm)+(d.periodo==='dia'&&d.chuva.hora?' · mais forte às '+d.chuva.hora:''):'sem chuva')+'</b>');
+    if(d.periodo==='dia') body+=lin('<span style="color:#888">semana · mês</span>','<span style="color:#0C447C">'+_fmm(d.chuva.semana)+' · '+_fmm(d.chuva.mes)+'</span>'); }
   body+=h3(d.periodo==='dia'?'Consumo (ontem)':'Consumo (período)');
   body+= d.consumo.length ? d.consumo.map(function(c){return lin('<span><b>'+c.lote+'</b> <span style="color:#888;font-size:11px">· '+c.prod+'</span></span>','<b>'+c.sacos+' sc</b>');}).join('') : vazio('Nenhum trato no período.');
   body+=h3('Diárias');
@@ -6345,7 +6371,7 @@ function rRelatorioDia(){
   body+= d.lotesPasto.length ? d.lotesPasto.map(function(l){var dd=(l.dias==null?'':' · <span style="color:#1565C0;font-weight:700">há '+l.dias+' dia'+(l.dias===1?'':'s')+'</span>');return lin('<b>'+l.lote+'</b>','<span>'+l.pasto+dd+'</span>');}).join('') : vazio('Sem lotes com gado.');
   if(d.mudancas.length){ body+=h3('Mudança de pasto'); body+=d.mudancas.map(function(m){return lin('<b>'+m.lote+'</b>','<span style="color:#888;font-size:12px">'+(m.de?m.de+' → ':'→ ')+m.para+'</span>');}).join(''); }
   body+=h3('Estoque (atual)');
-  body+= d.estoque.length ? d.estoque.map(function(e){var dtxt=(e.dias==null?'—':e.dias+' dias'); var al=(e.dias!=null&&e.dias<d.alerta);
+  body+= d.estoque.length ? d.estoque.map(function(e){ if(e.zero) return lin('<span><b>'+e.produto+'</b><div style="font-size:11px;color:#888">saldo zerado ou negativo</div></span>','<span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:20px;background:#FFF8E1;color:#854F0B">conferir estoque</span>'); var dtxt=(e.dias==null?'—':e.dias+' dias'); var al=(e.dias!=null&&e.dias<d.alerta);
     var tag=al?'<span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:20px;background:#fff3e0;color:#E65100">programar compra</span>':'<span style="font-size:10px;font-weight:800;padding:2px 7px;border-radius:20px;background:#e3f0e3;color:#1B5E20">ok</span>';
     return lin('<span><b>'+e.produto+'</b><div style="font-size:11px;color:#888">'+_b(e.saldo)+' sc · cobre '+dtxt+'</div></span>', tag);}).join('') : vazio('Sem estoque cadastrado.');
   if(d.feno.length){ body+=h3('Feno'); body+=d.feno.map(function(f){
@@ -6374,6 +6400,9 @@ function _relDiaGerarPDF(){
   var sec=function(t){return '<div style="font-size:12px;font-weight:800;color:#33691E;margin:12px 0 4px;text-transform:uppercase;letter-spacing:.5px">'+t+'</div>';};
   var row=function(a,b){return '<div style="display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px solid #eee">'+a+'<span>'+b+'</span></div>';};
   var c='';
+  if(d.chuva){ var _fm=function(n){return (Math.round(n*10)/10).toLocaleString('pt-BR')+' mm';};
+    c+=sec('Chuva'); c+=row(d.periodo==='dia'?'Ontem':(d.periodo==='semana'?'Na semana':'No mês'), d.chuva.mm>0?_fm(d.chuva.mm)+(d.periodo==='dia'&&d.chuva.hora?' · mais forte às '+d.chuva.hora:''):'sem chuva');
+    if(d.periodo==='dia') c+=row('Semana · mês', _fm(d.chuva.semana)+' · '+_fm(d.chuva.mes)); }
   c+=sec(d.periodo==='dia'?'Consumo (ontem)':'Consumo (período)');
   c+= d.consumo.length? d.consumo.map(function(x){return row('<b>'+x.lote+'</b> · '+x.prod,'<b>'+x.sacos+' sc</b>');}).join('') : '<div style="color:#999;font-size:11px">Sem trato.</div>';
   if(d.diarias.length){ c+=sec('Diárias'); c+=d.diarias.map(function(x){return row((x.quem||'—')+' · '+(x.srv||'—')+(x.pasto?' · '+x.pasto:''), _r(x.v));}).join(''); }
@@ -6381,7 +6410,7 @@ function _relDiaGerarPDF(){
   c+= d.lotesPasto.map(function(l){return row('<b>'+l.lote+'</b>', l.pasto+(l.dias==null?'':' · há '+l.dias+' dia'+(l.dias===1?'':'s'))); }).join('');
   if(d.mudancas.length){ c+=sec('Mudança de pasto'); c+=d.mudancas.map(function(m){return row('<b>'+m.lote+'</b>',(m.de?m.de+' → ':'→ ')+m.para);}).join(''); }
   c+=sec('Estoque (atual)');
-  c+= d.estoque.map(function(e){var dtxt=(e.dias==null?'—':e.dias+' dias')+((e.dias!=null&&e.dias<d.alerta)?' · PROGRAMAR COMPRA':''); return row('<b>'+e.produto+'</b>', _b(e.saldo)+' sc · cobre '+dtxt);}).join('');
+  c+= d.estoque.map(function(e){ if(e.zero) return row('<b>'+e.produto+'</b>','saldo zerado ou negativo · conferir estoque'); var dtxt=(e.dias==null?'—':e.dias+' dias')+((e.dias!=null&&e.dias<d.alerta)?' · PROGRAMAR COMPRA':''); return row('<b>'+e.produto+'</b>', _b(e.saldo)+' sc · cobre '+dtxt);}).join('');
   if(d.feno.length){ c+=sec('Feno (atual)'); c+=d.feno.map(function(f){return row('<b>'+f.tipo+'</b>', _b(f.saldo)+' '+f.u+(f.dias==null?'':' · cobre '+f.dias+' dias'));}).join(''); }
   if(d.semTrato.length){ c+=sec('Sem trato'); c+=d.semTrato.map(function(s){return row('<b>'+s.lote+'</b>', (s.motivo||'sem trato'));}).join(''); }
   c+='<div style="display:flex;justify-content:space-between;font-size:13px;font-weight:800;color:#1B5E20;margin-top:12px;background:#f4f8f2;padding:8px 10px;border-radius:8px"><span>Gasto '+(d.periodo==='dia'?'de ontem':'do período')+'</span><span>'+_r(d.gasto)+'</span></div>';
