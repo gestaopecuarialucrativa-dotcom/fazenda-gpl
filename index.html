@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.72</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 30/11/2026 v7.74</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -335,6 +335,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="card" id="vaq-trato-dia" style="padding:14px;display:none;margin-bottom:10px"></div>
 <div id="alerta-rotacao" style="display:none"></div>
 <div id="mud-desfazer" style="display:none"></div>
+<div id="home-chuva" style="display:none"></div>
 <div id="home-mapa-card" style="margin-bottom:12px;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)">
   <div onclick="sp('mapa',true,'home')" style="background:linear-gradient(135deg,#1a5c10,#2d7a1f);padding:8px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent">
     <div style="color:#fff;font-size:13px;font-weight:700">🗺️ Gado no Campo</div><div style="color:rgba(255,255,255,.55);font-size:10px">Toque para abrir mapa ›</div>
@@ -1692,19 +1693,21 @@ function _coordArea(a){
 }
 // v7.71: card "Você mudou o Lote X hoje · Desfazer" — só a ÚLTIMA mudança lançada HOJE por quem está logado
 function _mudMinhaUltima(){
-  if(!CU||!CU.n) return null;
-  var hoje=TD, idx=-1, r=null;
+  // v7.73: usa o registro guardado NESTE aparelho na hora de salvar (o "ts" que vem da planilha
+  // é a hora do carregamento, não da mudança — por isso o card aparecia para mudança antiga)
+  var u=null; try{ u=JSON.parse(localStorage.getItem('gpl_mud_ult')||'null'); }catch(e){}
+  if(!u||!u.ts) return null;
+  var d=new Date(u.ts), lanc=d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2)+'-'+('0'+d.getDate()).slice(-2);
+  if(lanc!==TD){ try{ localStorage.removeItem('gpl_mud_ult'); }catch(e){} return null; }
+  var idx=-1, r=null;
   (S.rT||[]).forEach(function(m,i){
-    if(!m||m.tipo!=='mudanca_pasto'||m._apagado||String(m.n||'')!==String(CU.n)) return;
-    var lanc=String(m.ts||'').substring(0,10); if(!lanc) return;
-    var lancLocal=new Date(m.ts); lancLocal=lancLocal.getFullYear()+'-'+('0'+(lancLocal.getMonth()+1)).slice(-2)+'-'+('0'+lancLocal.getDate()).slice(-2);
-    if(lancLocal!==hoje) return;
-    if(!r||String(m.ts)>String(r.ts)){ r=m; idx=i; }
+    if(!m||m.tipo!=='mudanca_pasto'||m._apagado) return;
+    if(_lbCons(m.lote)!==_lbCons(u.lote)||_feedNormArea(m.destino)!==_feedNormArea(u.destino)||String(m.dt||'').substring(0,10)!==String(u.dt||'').substring(0,10)) return;
+    r=m; idx=i;
   });
   if(!r) return null;
-  var depois=(S.rT||[]).some(function(m){ return m!==r&&m.tipo==='mudanca_pasto'&&!m._apagado&&_lbCons(m.lote)===_lbCons(r.lote)&&((m.dt||'')>(r.dt||'')||((m.dt||'')===(r.dt||'')&&String(m.ts||'')>String(r.ts||''))); });
+  var depois=(S.rT||[]).some(function(m){ return m!==r&&m.tipo==='mudanca_pasto'&&!m._apagado&&_lbCons(m.lote)===_lbCons(r.lote)&&(m.dt||'')>(r.dt||''); });
   if(depois) return null;
-  try{ if(localStorage.getItem('gpl_mud_ok_'+r.ts)) return null; }catch(e){}
   return {r:r, idx:idx};
 }
 function _mudCardDesfazer(){
@@ -1720,13 +1723,49 @@ function _mudCardDesfazer(){
   el.style.display='block';
 }
 function _mudEstaCerto(){
-  var u=_mudMinhaUltima(); if(u){ try{ localStorage.setItem('gpl_mud_ok_'+u.r.ts,'1'); }catch(e){} }
+  try{ localStorage.removeItem('gpl_mud_ult'); }catch(e){}
   _mudCardDesfazer();
 }
 function _mudDesfazer(){
   var u=_mudMinhaUltima(); if(!u) return _mudCardDesfazer();
-  feedExcluir('rT', u.idx);                       // mesma exclusão da Conferência: apaga na planilha e o lote volta pro lugar
+  feedExcluir('rT', u.idx);
+  setTimeout(function(){ try{ if(u.r._apagado) localStorage.removeItem('gpl_mud_ult'); }catch(e){} }, 3000);                       // mesma exclusão da Conferência: apaga na planilha e o lote volta pro lugar
   setTimeout(function(){ try{ _sincMapa(); }catch(e){} try{ _mudCardDesfazer(); }catch(e){} }, 3500);
+}
+// v7.74: CHUVA — card na Início (lê a aba 🌧️ Chuva pela ação chuva_ler do Code.gs v4.49). Só informação.
+function _chuvaCache(){ try{ return JSON.parse(localStorage.getItem('gpl_chuva')||'null'); }catch(e){ return null; } }
+function _chuvaCarregar(forcar){
+  if(!(S.cfgGS&&navigator.onLine)) return;
+  var c=_chuvaCache(); if(!forcar&&c&&c._em&&Date.now()-c._em<20*60000) return;
+  if(window._chuvaBusy) return; window._chuvaBusy=true;
+  var faz=CU&&CU.fs&&CU.fs.length?CU.fs[0]:Object.keys(S.FAZ||{})[0]||'';
+  var cb='_chv_'+Date.now(), s=document.createElement('script');
+  var fim=function(){ window._chuvaBusy=false; try{delete window[cb];}catch(e){} if(s.parentNode)s.parentNode.removeChild(s); };
+  window[cb]=function(r){ fim(); if(r&&r.ok){ r._em=Date.now(); try{ localStorage.setItem('gpl_chuva',JSON.stringify(r)); }catch(e){} _chuvaCard(); } };
+  s.onerror=fim; s.src=getFazGasUrl(faz)+'?acao=chuva_ler&callback='+cb+'&t='+Date.now();
+  document.body.appendChild(s);
+}
+function _chuvaCard(){
+  var el=document.getElementById('home-chuva'); if(!el) return;
+  var c=_chuvaCache(); if(!c||!c.dias){ el.style.display='none'; return; }
+  var hoje=TD, ini7=new Date(hoje+'T12:00:00'); ini7.setDate(ini7.getDate()-6);
+  var i7=ini7.getFullYear()+'-'+('0'+(ini7.getMonth()+1)).slice(-2)+'-'+('0'+ini7.getDate()).slice(-2);
+  var mes=hoje.substring(0,7), ano=hoje.substring(0,4), h=null, sw=0, sm=0, sa=0;
+  c.dias.forEach(function(d){ var mm=Number(d.mm)||0;
+    if(d.dia===hoje) h=d; if(d.dia>=i7&&d.dia<=hoje) sw+=mm; if(d.dia.substring(0,7)===mes) sm+=mm; if(d.dia.substring(0,4)===ano) sa+=mm; });
+  // hoje: se a aba ainda não fechou o dia, usa a leitura mais recente das 24h só como "até agora" quando for do dia de hoje
+  var mmH=h?(Number(h.mm)||0):0;
+  var f=function(n){ return (Math.round(n*10)/10).toLocaleString('pt-BR'); };
+  var tit=mmH>0?('Choveu hoje '+f(mmH)+' mm'):'Hoje sem chuva';
+  var sub=(mmH>0&&h.hora)?('mais forte às '+h.hora):'';
+  var lido=c.ultima&&c.ultima.quando?String(c.ultima.quando).substring(11,16):'';
+  el.innerHTML='<div style="border:1px solid #85B7EB;background:#E6F1FB;border-radius:12px;padding:10px 12px;margin-bottom:10px">'
+    +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a4 4 0 0 1-.6-7.96A5 5 0 0 1 16 8a3.5 3.5 0 0 1 1 6.85"/><path d="M9 17l-1 3M13 17l-1 3M17 17l-1 3"/></svg>'
+    +'<span style="font-size:15px;font-weight:800;color:#0C447C">'+tit+'</span>'+(sub?'<span style="font-size:12px;color:#185FA5">'+sub+'</span>':'')+'</div>'
+    +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:12px;color:#0C447C">'
+    +'<div>Semana<br><b style="font-size:14px">'+f(sw)+' mm</b></div><div>Mês<br><b style="font-size:14px">'+f(sm)+' mm</b></div><div>Ano<br><b style="font-size:14px">'+f(sa)+' mm</b></div></div>'
+    +'<div style="font-size:11px;color:#185FA5;margin-top:6px">Pluviômetro da sede'+(lido?' · lido às '+lido:'')+'</div></div>';
+  el.style.display='block';
 }
 function rHomeMapa(){
   var cont = document.getElementById('home-mapa-pins');
@@ -1779,6 +1818,7 @@ function rHomeMapa(){
 
   if(resumo) resumo.textContent = lotesAtivos ? lotesAtivos+' lote(s) · '+totalAnim+' animais' : 'Nenhum lote alocado';
   try{ _mudCardDesfazer(); }catch(e){}
+  try{ _chuvaCard(); _chuvaCarregar(); }catch(e){}
 
   // Métricas
   var hmAnim = document.getElementById('hm-animais');
@@ -14201,6 +14241,7 @@ function _mudGravar(){
   function _idArea(v){ return _feedNormArea(v); } // v7.60: mesma regra do resto do app
   var r={tipo:'mudanca_pasto',faz:faz,n:CU?CU.n:'',lote:loteNome,origem:_idArea(pastoSelecionadoNoMapa),destino:_idArea(dest),dt:dt,ts:new Date().toISOString()};
   if(!S.rT)S.rT=[];S.rT.push(r);
+  try{ localStorage.setItem('gpl_mud_ult', JSON.stringify({lote:r.lote,destino:r.destino,dt:r.dt,ts:r.ts})); }catch(ex){}   // v7.73: só a mudança feita neste aparelho
   try{enviarDado(r);}catch(ex){}
   salvar();
   if(S.cfgGS&&navigator.onLine){try{salvarNuvem(null);}catch(ex){}}
