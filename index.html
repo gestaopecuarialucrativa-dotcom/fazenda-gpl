@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 01/12/2026 v7.83</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 03/12/2026 v7.84</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -5393,7 +5393,7 @@ function syncAgora(silencioso){
       delete window[cbN];
       if(s.parentNode)s.parentNode.removeChild(s);
       next(i-1);
-    },10000);
+    },30000); // v7.84: trato/mudança gravam e mandam aviso antes de responder (passa de 10 s) — com 10 s o app desistia e dizia "não confirmado" mesmo gravado
     window[cbN]=function(resp){
       clearTimeout(tmout);
       delete window[cbN];
@@ -5562,7 +5562,7 @@ function envCtNovo(){
     _ctStatusMsg('❌ Erro ao enviar. Dado salvo no celular.', '#C62828');
     _mostrarPlanoBCantina(true);
     ctReset(); ctCalRender();
-  }, 10000);
+  }, 30000);
   window[cbN] = function(){
     clearTimeout(tmout);
     delete window[cbN]; if(s.parentNode) s.parentNode.removeChild(s);
@@ -5646,7 +5646,7 @@ function sincronizarDadosCantina(){
     var cbN = '_sct_'+Date.now()+'_'+i;
     var s = document.createElement('script');
     s.src = url+'?data='+encodeURIComponent(JSON.stringify(r))+'&callback='+cbN+'&t='+Date.now();
-    var tmout = setTimeout(function(){ err++; delete window[cbN]; if(s.parentNode)s.parentNode.removeChild(s); prox(i+1); }, 10000);
+    var tmout = setTimeout(function(){ err++; delete window[cbN]; if(s.parentNode)s.parentNode.removeChild(s); prox(i+1); }, 30000);
     window[cbN] = function(){ env++; r._enviado=true; salvar(); clearTimeout(tmout); delete window[cbN]; if(s.parentNode)s.parentNode.removeChild(s); prox(i+1); };
     s.onerror  = function(){ err++; clearTimeout(tmout); delete window[cbN]; if(s.parentNode)s.parentNode.removeChild(s); prox(i+1); };
     document.body.appendChild(s);
