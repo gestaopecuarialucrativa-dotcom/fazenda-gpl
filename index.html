@@ -8661,7 +8661,7 @@ function _carregarNuvemReal(cb){
     if(el&&el.parentNode)el.parentNode.removeChild(el);
     updCloudStatus('err');
     if(cb)cb(false);
-  },30000); // v7.59: a planilha leva às vezes mais de 12 s pra responder (resposta ~240 KB); com 12 s o app desistia e mostrava "Offline" mesmo com internet
+  },60000); // v7.84: medido em 04/12 — carregar leva ~28 s (resposta ~290 KB); com 30 s o celular passava do limite e mostrava "Sem resposta". v7.59: a planilha leva às vezes mais de 12 s pra responder (resposta ~240 KB); com 12 s o app desistia e mostrava "Offline" mesmo com internet
   
   window[cbName]=function(data){
     clearTimeout(timeout);
