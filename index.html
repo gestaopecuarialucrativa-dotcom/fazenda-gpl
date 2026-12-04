@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 04/12/2026 v7.86</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 04/12/2026 v7.87</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -4387,7 +4387,7 @@ function _feedModal(titulo, sub, campos, calc, onOk){
   campos.forEach(function(c){
     var inp;
     if(c.tipo==='check'){ fecharLinha(); html+='<label style="display:flex;align-items:flex-start;gap:9px;margin-bottom:10px;cursor:pointer"><input id="fe-'+c.id+'" type="checkbox"'+(c.valor?' checked':'')+' style="width:18px;height:18px;margin:1px 0 0;accent-color:#1B5E20;flex-shrink:0"><span><span style="font-size:13px;font-weight:700;color:#1B5E20">'+esc(c.label)+'</span>'+(c.ajuda?'<span style="display:block;font-size:11px;color:#888;margin-top:2px">'+esc(c.ajuda)+'</span>':'')+'</span></label>'; return; }
-    if(c.tipo==='select'){ inp='<select id="fe-'+c.id+'" style="'+inSt+'">'+(c.opts||[]).map(function(o){return '<option value="'+esc(o)+'"'+(String(o)===String(c.valor)?' selected':'')+'>'+esc(o)+'</option>';}).join('')+'</select>'; }
+    if(c.tipo==='select'){ inp='<select id="fe-'+c.id+'" style="'+inSt+'">'+(c.opts||[]).map(function(o){ var ov=(o&&typeof o==='object')?o.v:o, ot=(o&&typeof o==='object')?o.t:o; return '<option value="'+esc(ov)+'"'+(String(ov)===String(c.valor)?' selected':'')+'>'+esc(ot)+'</option>';}).join('')+'</select>'; }
     else { inp='<input id="fe-'+c.id+'" type="'+(c.tipo==='number'?'text':(c.tipo||'text'))+'"'+(c.tipo==='number'?' inputmode="decimal"':'')+' value="'+esc(c.valor)+'" style="'+inSt+'">'; }
     var bloco='<div style="flex:1;min-width:0;margin-bottom:10px"><div style="font-size:11px;color:#666;margin-bottom:3px;font-weight:600">'+esc(c.label)+'</div>'+inp+'</div>';
     if(c.meia){ linha.push(bloco); if(linha.length===2) fecharLinha(); } else { fecharLinha(); html+=bloco; }
@@ -4443,8 +4443,20 @@ function _feedNormArea(v){
 }
 function feedEditarMov(idx){
   var r=S.rT[idx]; if(!r||r.tipo!=='mudanca_pasto'){ alert('Registro não encontrado.'); return; }
+  // v7.87: origem e destino só por LISTA dos pastos do mapa (não digita — evita grafia errada).
+  // Destino: pastos sem gado de OUTRO lote (o pasto deste lote e o destino atual continuam na lista).
+  var _areas=(typeof MAPA_AREAS!=='undefined'?MAPA_AREAS:[]), _aloc=S.MAPA_ALOC||{};
+  var _oAtual=_feedNormArea(r.origem), _dAtual=_feedNormArea(r.destino);
+  var _opt=function(a){ return {v:a.id, t:a.label+(a.ha?' ('+a.ha+' ha)':'')}; };
+  var _ok=function(id){ return _areas.some(function(a){return a.id===id;}); };
+  var oOpts=[{v:'',t:'— Entrada (sem origem) —'}].concat(_areas.map(_opt));
+  if(_oAtual&&!_ok(_oAtual)) oOpts.push({v:_oAtual,t:r.origem+' (como está gravado)'});
+  var dOpts=[{v:'',t:'Selecione o destino...'}].concat(_areas.filter(function(a){
+    var lo=_aloc[a.id]; var outro=lo&&lo!==r.lote&&(S.LOTES||[]).some(function(l){return l.nome===lo&&(l.qtd||0)>0;});
+    return !outro||a.id===_dAtual; }).map(_opt));
+  if(_dAtual&&!_ok(_dAtual)) dOpts.push({v:_dAtual,t:r.destino+' (como está gravado)'});
   _feedModal('Editar movimentação', (r.dt||'').split('-').reverse().join('/')+' · afeta a ocupação dos pastos',
-    [{id:'lote',label:'Lote',valor:r.lote||''},{id:'orig',label:'Origem (vazio se entrada)',valor:r.origem||'',meia:true},{id:'dest',label:'Destino',valor:r.destino||'',meia:true}],
+    [{id:'lote',label:'Lote',valor:r.lote||''},{id:'orig',label:'Origem',tipo:'select',valor:_oAtual,opts:oOpts,meia:true},{id:'dest',label:'Destino',tipo:'select',valor:_dAtual,opts:dOpts,meia:true}],
     null,
     function(v){ var lo=(v.lote||'').trim(), o=_feedNormArea(v.orig), d=_feedNormArea(v.dest);
       if(!lo){ alert('O lote não pode ficar vazio.'); return false; } if(!d){ alert('O destino não pode ficar vazio.'); return false; }
