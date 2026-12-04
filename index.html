@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 03/12/2026 v7.84</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 04/12/2026 v7.85</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -8637,6 +8637,37 @@ function salvarNuvem(cb){
 // v7.63: se já tem um carregamento em andamento, espera ele em vez de abrir outro.
 // Antes, login + mapa + histórico pediam a planilha ao mesmo tempo; cada pedido leva ~15 s
 // no Google e eles fazem fila — os últimos passavam de 30 s e o app mostrava "Sem resposta".
+// v7.85: histórico completo de tratos/sem trato em SEGUNDO PLANO (1x por dia, ou se o aparelho não tem o antigo).
+// Não mexe no aviso da nuvem: se falhar, o app segue com o que tem e tenta de novo na próxima abertura.
+var _rtFundoRodando=false;
+function _rtCompletoFundo(){
+  if(_rtFundoRodando||!S.cfgGS||!navigator.onLine||!S._rtDesde) return;
+  var hoje=new Date().toISOString().slice(0,10), temAntigo=(S.rT||[]).some(function(r){return (r.tipo==='trato'||r.tipo==='sem_trato')&&String(r.dt||'')<S._rtDesde;});
+  var ult=''; try{ ult=localStorage.getItem('gpl_rt_full_dia')||''; }catch(e){}
+  if(temAntigo && ult===hoje) return;
+  _rtFundoRodando=true;
+  var cbN='gpl_rtf_'+Date.now(), s=document.createElement('script');
+  var fim=function(){ _rtFundoRodando=false; delete window[cbN]; if(s.parentNode)s.parentNode.removeChild(s); };
+  var tm=setTimeout(fim,120000);
+  window[cbN]=function(d){
+    clearTimeout(tm);
+    try{
+      if(d&&d.ok&&Array.isArray(d.rT)&&S._rtDesde){
+        var desde=S._rtDesde;
+        var antigos=d.rT.filter(function(r){return String(r.dt||'')<desde;});
+        var resto=(S.rT||[]).filter(function(r){return !((r.tipo==='trato'||r.tipo==='sem_trato')&&String(r.dt||'')<desde);});
+        S.rT=antigos.concat(resto);
+        S.rT.sort(function(a,b){return (a.dt||a.ts||'').localeCompare(b.dt||b.ts||'');});
+        salvarLocal();
+        try{ localStorage.setItem('gpl_rt_full_dia',hoje); }catch(e){}
+      }
+    }catch(e){}
+    fim();
+  };
+  s.onerror=function(){ clearTimeout(tm); fim(); };
+  s.src=S.cfgGS+'?acao=carregar&so_rt=1&callback='+cbN+'&t='+Date.now();
+  document.body.appendChild(s);
+}
 var _nuvemEspera=null;
 function carregarNuvem(cb){
   if(_nuvemEspera){ if(cb)_nuvemEspera.push(cb); return; }
@@ -8653,7 +8684,7 @@ function _carregarNuvemReal(cb){
   _nuvemCarregando=true;
   updCloudStatus('loading');
   var cbName='gpl_cb_'+Date.now();
-  var url=S.cfgGS+'?acao=carregar&callback='+cbName+'&t='+Date.now();
+  var url=S.cfgGS+'?acao=carregar&dias=60&callback='+cbName+'&t='+Date.now(); // v7.85: abertura leve (tratos dos últimos 60 dias; o resto vem em segundo plano)
   
   var timeout=setTimeout(function(){
     delete window[cbName];
@@ -8832,12 +8863,19 @@ function _carregarNuvemReal(cb){
             // Preservar dados locais se nuvem vier vazia
           }
           if(cfg.rT&&cfg.rT.length>0){
+            // v7.85: veio só o recente? guarda os tratos/sem trato antigos que já estavam no aparelho
+            var _rtAntigos=[];
+            if(cfg.rT_desde){
+              S._rtDesde=cfg.rT_desde;
+              _rtAntigos=(S.rT||[]).filter(function(r){ return (r.tipo==='trato'||r.tipo==='sem_trato') && !r._pendente && String(r.dt||'')<cfg.rT_desde; });
+            }
             // Normalizar IDs de área ao carregar (M4/P2 → M04P02, PA 8 → PA08)
-            S.rT=cfg.rT.map(function(r){
+            S.rT=_rtAntigos.concat(cfg.rT.map(function(r){
               if(r.tipo!=='mudanca_pasto')return r;
               function nId(v){ return _feedNormArea(v); } // v7.60: mesma regra do resto do app
               return Object.assign({},r,{origem:nId(r.origem),destino:nId(r.destino)});
-            });
+            }));
+            if(cfg.rT_desde) setTimeout(_rtCompletoFundo,1500);
           }
           if(cfg.rC&&cfg.rC.length>0){
             // Filtrar placeholders da nuvem
