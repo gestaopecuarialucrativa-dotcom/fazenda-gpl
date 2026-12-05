@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 04/12/2026 v7.87</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 05/12/2026 v7.88</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -2195,19 +2195,27 @@ let cobT='ref';
 function sSrv(el,v){document.querySelectorAll('#d-servs .bopt').forEach(b=>b.classList.remove('sel'));el.classList.add('sel');srvSel=v;document.getElementById('d-ow').style.display=v==='Outro'?'block':'none';_montaCamposServico(v);}
 var _dPastos=[''];   // pastos selecionados (Roçar/Aplicação)
 var _dPraga='';      // praga selecionada (Aplicação)
+var _dUsaPraga=false; // v7.88: serviço de herbicida exige praga
+// v7.88: locais fora do mapa (sem pasto) — sempre por lista, nunca digitado
+var D_OUTROS_LOCAIS=[{id:'SEDE',label:'Sede'},{id:'CORREDOR',label:'Corredor'}];
+function _labelLocalDiaria(id){ var a=MAPA_AREAS.find(function(x){return x.id===id;}); if(a) return a.label; var o=D_OUTROS_LOCAIS.find(function(x){return x.id===id;}); return o?o.label:id; }
 function _optsPastoHTML(sel){
-  return '<option value="">Selecione o pasto...</option>'+MAPA_AREAS.map(function(a){return '<option value="'+a.id+'"'+(sel===a.id?' selected':'')+'>'+a.label+(a.ha?' ('+a.ha+' ha)':'')+'</option>';}).join('');
+  return '<option value="">Onde foi feito o serviço?</option>'
+    +'<optgroup label="Pastos e piquetes">'+MAPA_AREAS.map(function(a){return '<option value="'+a.id+'"'+(sel===a.id?' selected':'')+'>'+a.label+(a.ha?' ('+a.ha+' ha)':'')+'</option>';}).join('')+'</optgroup>'
+    +'<optgroup label="Outros locais">'+D_OUTROS_LOCAIS.map(function(o){return '<option value="'+o.id+'"'+(sel===o.id?' selected':'')+'>'+o.label+'</option>';}).join('')+'</optgroup>';
 }
 function _montaCamposServico(v){
   var dyn=document.getElementById('d-dyn'); if(!dyn)return;
   _dPastos=['']; _dPraga='';
   var vl=(v||'').toLowerCase();
-  var usaPasto=(vl.indexOf('roç')>=0||vl.indexOf('roc')>=0||vl.indexOf('aplica')>=0||vl.indexOf('herbic')>=0||vl.indexOf('aceir')>=0||vl.indexOf('cerca')>=0);
+  var usaPasto=!!v;   // v7.88: local é obrigatório em TODO serviço
   var usaPraga=(vl.indexOf('aplica')>=0||vl.indexOf('herbic')>=0);
+  _dUsaPraga=usaPraga;
   var html='';
   if(usaPraga){
-    var pragas=(S.PRAGAS&&S.PRAGAS.length)?S.PRAGAS:['Assa-peixe','Capim PT','Capim duro','Juquira','Feijão'];
-    html+='<div class="fg"><div class="lbl">Praga aplicada</div><div id="d-pragas" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>';
+    var pragas=((S.PRAGAS&&S.PRAGAS.length)?S.PRAGAS:['Assa-peixe','Capim PT','Capim duro','Juquira','Feijão']).slice();
+    ['Capim PT','Toco','Palmeira'].forEach(function(x){ if(!pragas.some(function(p){return String(p).toLowerCase()===x.toLowerCase();})) pragas.push(x); });
+    html+='<div class="fg"><div class="lbl">Praga aplicada *</div><div id="d-pragas" style="display:flex;flex-wrap:wrap;gap:6px"></div></div>';
     setTimeout(function(){
       var pw=document.getElementById('d-pragas'); if(!pw)return; pw.innerHTML='';
       pragas.forEach(function(pg){
@@ -2222,8 +2230,8 @@ function _montaCamposServico(v){
     },0);
   }
   if(usaPasto){
-    html+='<div class="fg"><div class="lbl">Pasto</div><div id="d-pastos-wrap"></div>'
-      +'<button type="button" onclick="_addPastoDiaria()" style="font-size:12px;color:#2E7D32;font-weight:700;background:none;border:none;cursor:pointer;padding:4px 0;margin-top:2px">＋ adicionar outro pasto</button></div>';
+    html+='<div class="fg"><div class="lbl">Onde foi feito *</div><div id="d-pastos-wrap"></div>'
+      +'<button type="button" onclick="_addPastoDiaria()" style="font-size:12px;color:#2E7D32;font-weight:700;background:none;border:none;cursor:pointer;padding:4px 0;margin-top:2px">＋ adicionar outro local</button></div>';
     setTimeout(_renderPastosDiaria,0);
   }
   dyn.innerHTML=html;
@@ -3720,8 +3728,8 @@ function rEstFeno(){
 }
 
 
-function envD(){const n=(document.getElementById('d-nome')||{}).value||'';const v=parseFloat((document.getElementById('d-val')||{}).value)||0;const faz=(document.getElementById('d-faz')||{}).value||(CU&&CU.fs&&CU.fs.length===1?CU.fs[0]:getFL()[0]||'');const dt=(document.getElementById('d-data')||{}).value||TD;if(!n||!srvSel||!avSel){alert('Preencha nome, serviço e avaliação.');return;}if(!_jaLancouOk('diaria',n,dt))return;if(n&&faz){if(!S.DIARISTAS)S.DIARISTAS={};if(!S.DIARISTAS[faz])S.DIARISTAS[faz]=[];if(!S.DIARISTAS[faz].includes(n))S.DIARISTAS[faz].push(n);}var _pastosSel=(_dPastos||[]).filter(function(p){return p;});
-var _pastosLabels=_pastosSel.map(function(id){var a=MAPA_AREAS.find(function(x){return x.id===id;});return a?a.label:id;});
+function envD(){const n=(document.getElementById('d-nome')||{}).value||'';const v=parseFloat((document.getElementById('d-val')||{}).value)||0;const faz=(document.getElementById('d-faz')||{}).value||(CU&&CU.fs&&CU.fs.length===1?CU.fs[0]:getFL()[0]||'');const dt=(document.getElementById('d-data')||{}).value||TD;if(!n||!srvSel||!avSel){alert('Preencha nome, serviço e avaliação.');return;}if(!(_dPastos||[]).some(function(p){return p;})){alert('Escolha onde o serviço foi feito.');return;}if(_dUsaPraga&&!_dPraga){alert('Escolha a praga aplicada.');return;}if(!_jaLancouOk('diaria',n,dt))return;if(n&&faz){if(!S.DIARISTAS)S.DIARISTAS={};if(!S.DIARISTAS[faz])S.DIARISTAS[faz]=[];if(!S.DIARISTAS[faz].includes(n))S.DIARISTAS[faz].push(n);}var _pastosSel=(_dPastos||[]).filter(function(p){return p;});
+var _pastosLabels=_pastosSel.map(_labelLocalDiaria);
 const r={tipo:'diaria',faz,n,dt,srv:srvSel==='Outro'?(document.getElementById('d-out')||{}).value:srvSel,v,av:avSel,obs:(document.getElementById('d-obs')||{}).value,lancadoPor:CU?CU.n:'',lanc:new Date().toISOString(),pasto:_pastosLabels.join(', '),pasto_ids:_pastosSel.join(','),praga:_dPraga||''};S.rD.push(r);// despesa criada pelo Fechar Conta
 enviarDado(r);showOk('ok-d');document.getElementById('d-val').value='';document.getElementById('d-obs').value='';document.querySelectorAll('#d-servs .bopt,.avbtn').forEach(b=>b.classList.remove('sel'));srvSel='';avSel='';_dPastos=[''];_dPraga='';var _dd=document.getElementById('d-dyn');if(_dd)_dd.innerHTML='';setTimeout(()=>{sp('home',false);rUlt();},1600);}
 
@@ -12757,6 +12765,7 @@ function _jaLancouOk(tipo,quem,dt){
     return r.tipo===tipo&&_lbCons(r.lote||r.co)===b; });
   if(!ja.length) return true;
   var dBR=dt.substring(8,10)+'/'+dt.substring(5,7), o;
+  if(tipo==='diaria'){ alert('Já tem diária lançada para '+quem+' em '+dBR+' ('+ja.map(function(r){return r.srv||'';}).join(', ')+').\n\nNão dá para lançar duas diárias da mesma pessoa no mesmo dia. Se precisar corrigir, edite a diária que já está lançada.'); return false; }   // v7.88: bloqueia
   if(tipo==='trato') o='Já tem trato lançado para '+b+' em '+dBR+' ('+ja.map(function(r){return (r.q||r.qtd||0)+' saco(s) '+(r.pr||r.prod||'');}).join(', ')+').';
   else if(tipo==='diaria') o='Já tem diária lançada para '+quem+' em '+dBR+' ('+ja.map(function(r){return r.srv||'';}).join(', ')+').';
   else o='Já tem mudança de pasto lançada para '+b+' em '+dBR+'.';
