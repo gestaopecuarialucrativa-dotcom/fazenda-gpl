@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 05/12/2026 v7.89</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 05/12/2026 v7.90</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -4175,6 +4175,7 @@ function _diaCal(nome, mes){
       +_diaLancLinha(r)
       +(_diaPodeVerLanc()?'<div style="display:flex;gap:6px;margin-top:5px">'
         +'<button onclick="feedEditarDiaria('+gi+')" style="'+_bt+'border:1.5px solid #1565C0;color:#1565C0">editar</button>'
+        +'<button onclick="feedExcluir(\'rD\','+gi+')" style="'+_bt+'border:1.5px solid #888;color:#555">excluir</button>'
         +(r.pago?'<button onclick="desfazerPagoDiaria('+gi+')" style="'+_bt+'border:1.5px solid #a65a00;color:#a65a00">desfazer pago</button>'
                :'<button onclick="pagarDiaria('+gi+');_diaRefresh()" style="'+_bt+'border:1.5px solid #2E7D32;color:#1B5E20">pagar</button>')
         +'</div>':'')
@@ -4239,6 +4240,7 @@ function rPanLista(){
             +'<div style="font-size:12px;color:#333"><b>'+quando+'</b> · '+(a.srv||'')+(G.l.length>1?' · '+G.l.length+' dias':'')+(G.l.length===1?_diaLancLinha(a):'')+'</div>'
             +'<div style="display:flex;gap:6px;flex-shrink:0">'
             +(_diaPodeVerLanc()?'<button onclick="'+(G.l.length===1?'feedEditarDiaria('+idx+')':'_diaCal(\''+esc+'\')')+'" style="border:1.5px solid #1565C0;background:#fff;color:#1565C0;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">editar</button>':'')
+            +(_diaPodeVerLanc()&&G.l.length===1?'<button onclick="feedExcluir(\'rD\','+idx+')" title="excluir" style="border:1.5px solid #888;background:#fff;color:#555;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer">excluir</button>':'')
             +'<button onclick="_diaPagarGrupo(\''+idx+'\')" style="border:1.5px solid #2E7D32;background:#fff;color:#1B5E20;border-radius:8px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer">pagar</button></div></div>';
         }).join('');
         return '<div style="background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:10px 12px;margin-bottom:8px">'
@@ -4394,7 +4396,7 @@ function feedExcluir(arr,idx){
     delete window[cbN]; if(s.parentNode)s.parentNode.removeChild(s);
     if(res && res.ok){
       r._apagado=true; if(tipo==='mudanca_pasto'){ try{_mudDesfazMapa(r);}catch(e){} } salvar();
-      try{rFeedConsultor();}catch(e){} try{rPan();}catch(e){} try{rUlt();}catch(e){}
+      try{rFeedConsultor();}catch(e){} try{rPan();}catch(e){} try{rUlt();}catch(e){} try{_diaRefresh();}catch(e){}
     } else {
       alert('⚠️ Não encontrei este lançamento na planilha para excluir — nada foi removido. Pode ser duplicado (mesma data/pessoa/dados) ou ainda não sincronizado.');
     }
@@ -8890,44 +8892,37 @@ function _carregarNuvemReal(cb){
           if(cfg.DIARISTAS_INATIVOS)S.DIARISTAS_INATIVOS=cfg.DIARISTAS_INATIVOS;
           // Só substituir registros se nuvem trouxer dados — nunca apagar com vazio
           if(cfg.rD&&cfg.rD.length>0){
-            // Merge: usar dados da nuvem mas preservar status pago E exclusões locais
-            var rdLocal = S.rD || [];
-            var pagosLocal = {};
-            var apagadosLocal = {};
-            // Chave TOLERANTE: data + nome + valor. NAO usa o texto do servico, porque
-            // servico longo volta da planilha com espaco/quebra de linha diferente e a
-            // chave deixava de bater -> a diaria paga voltava a aparecer como pendente.
+            // v7.90: a PLANILHA manda. Antes o app "lembrava" pago/excluído do aparelho por uma chave
+            // (data+nome+valor) que pegava OUTRAS diárias iguais de valor → sumia diária a pagar.
+            // Agora: status pago e exclusão vêm da planilha. Só o que ainda está na FILA (sem internet)
+            // é aplicado por cima, e casado também pelo SERVIÇO.
             function _kDiaria(r){
               var _d=String(r.dt||'').substring(0,10);
               var _n=String(r.n||'').trim().toLowerCase();
               var _v=(parseFloat(r.v)||0).toFixed(2);
-              return _d+'|'+_n+'|'+_v;
+              var _s=String(r.srv||'').toLowerCase().replace(/\s+/g,' ').trim();
+              return _d+'|'+_n+'|'+_v+'|'+_s;
             }
-            rdLocal.forEach(function(r){
-              var k = _kDiaria(r);
-              if(r.pago){
-                pagosLocal[k] = {pago_por:r.pago_por||'', pago_dt:r.pago_dt||''};
-              }
-              if(r._apagado){ apagadosLocal[k] = true; }
-            });
-            // v7.83: a planilha já diz que está paga → marca como enviada e tira da fila
+            var _ehPg=function(q){ return String(q.st||'Pago').toLowerCase().indexOf('a pagar')<0; };
             var pagoNuvem = {};
             cfg.rD.forEach(function(r){ if(r && r.pago) pagoNuvem[_kDiaria(r)] = true; });
+            // tira da fila o que a planilha já recebeu (pago → já está pago; desfazer → já está a pagar)
             if(S.queue && S.queue.length){
               S.queue = S.queue.filter(function(q){
                 if(!q || q._acao!=='atualizar_diaria') return true;
-                return !pagoNuvem[_kDiaria(q)];
+                var k=_kDiaria(q); return _ehPg(q) ? !pagoNuvem[k] : !!pagoNuvem[k];
               });
             }
+            var pendente = {};
+            (S.queue||[]).forEach(function(q){ if(q && q._acao==='atualizar_diaria') pendente[_kDiaria(q)] = _ehPg(q); });
+            var pgLocal = {};
+            (S.rD||[]).forEach(function(r){ if(r && r.pago) pgLocal[_kDiaria(r)] = {pago_por:r.pago_por||'', pago_dt:r.pago_dt||''}; });
             S.rD = cfg.rD.map(function(r){
-              var k = _kDiaria(r);
-              var out = r;
+              var k = _kDiaria(r), out = r;
               if(pagoNuvem[k]) out = Object.assign({},out,{_envioPago:true});
-              if(pagosLocal[k]){
-                out = Object.assign({},r,{pago:true,pago_por:pagosLocal[k].pago_por,pago_dt:pagosLocal[k].pago_dt});
-              }
-              if(apagadosLocal[k]){
-                out = Object.assign({},out,{_apagado:true});
+              if(pendente.hasOwnProperty(k)){
+                if(pendente[k]) out = Object.assign({},out,{pago:true,pago_por:(pgLocal[k]||{}).pago_por||'',pago_dt:(pgLocal[k]||{}).pago_dt||''});
+                else { out = Object.assign({},out,{pago:false}); delete out.pago_por; delete out.pago_dt; }
               }
               return out;
             });
