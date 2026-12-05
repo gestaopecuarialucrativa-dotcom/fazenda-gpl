@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 05/12/2026 v7.90</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 05/12/2026 v7.92</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -413,8 +413,8 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="fg"><div class="lbl">Tipo de serviço</div><div class="brow" id="d-servs"></div></div>
 <div class="fg" id="d-ow" style="display:none"><div class="lbl">Descreva</div><input type="text" id="d-out" placeholder="Ex: conserto de cerca"></div>
 <div id="d-dyn"></div>
-<div class="fg"><div class="lbl">Valor da diária (R$)</div><input type="number" id="d-val" placeholder="0,00" step="0.01" min="0"></div>
-<div class="fg"><div class="lbl">Avaliação</div><div class="b3"><div class="avbtn avo" onclick="sAv(this,'otimo')">😊<br><span style="font-size:11px">Ótimo</span></div><div class="avbtn avb" onclick="sAv(this,'bom')">🙂<br><span style="font-size:11px">Bom</span></div><div class="avbtn avr" onclick="sAv(this,'ruim')">😟<br><span style="font-size:11px">Ruim</span></div></div></div>
+<div class="fg"><div class="lbl">Valor da diária (R$) *</div><input type="number" id="d-val" placeholder="0,00" step="0.01" min="0"></div>
+<!-- v7.91: avaliação retirada da diária (grava "bom" na planilha para manter a coluna) -->
 <div class="fg" style="margin-bottom:0"><div class="lbl">Observação</div><input type="text" id="d-obs" placeholder="Opcional"></div>
 </div>
 <button class="sbtn" onclick="envD()">📤 Enviar diária</button>
@@ -1436,100 +1436,61 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 
 <!-- CONFIG — irmão ✅ -->
 <div id="pg-config" class="pg" style="display:none">
-
-<div class="card">
-<div class="stit">🗄️ Banco de dados</div>
-<div class="info-box">Google Planilhas — dados salvos na nuvem em tempo real.</div>
-<div class="fg"><div class="lbl">URL do Google Apps Script</div><input type="text" id="cfg-gs" placeholder="https://script.google.com/macros/s/..."></div>
-<button class="sbtn" style="margin-top:10px" onclick="salvInteg()">🔌 Salvar integração</button>
-<button class="sbtn" style="margin-top:8px;background:#185FA5" onclick="forcarCarregarNuvem()">☁️ Carregar dados da nuvem agora</button>
-<button class="sbtn" style="margin-top:8px;background:#2E7D32" onclick="forcarSalvarNuvem()">💾 Salvar dados na nuvem agora</button>
-<button class="sbtn" style="margin-top:8px;background:#C62828" onclick="limparTudoLocal()">🗑️ Limpar dados locais e recarregar</button>
-<button class="sbtn" style="margin-top:8px;background:#1565C0" onclick="reenviarTodosPendentes()">🔄 Reenviar todos os dados para planilha</button>
-<button class="sbtn" style="margin-top:8px;background:#4CAF50" onclick="exportarDadosLocais()">💾 Exportar backup dos dados locais</button>
-<button class="sbtn" style="margin-top:8px;background:#6A1B9A" onclick="resetFazPlanilha()">🔧 Corrigir fazendas na planilha (remover Santa Cruz)</button>
-<button class="sbtn" style="margin-top:8px;background:#7B1FA2" onclick="gerarArquivoSync()">📱 Gerar arquivo para sincronizar celular</button>
-<div class="ok" id="ok-cloud">✅ Concluído!</div>
-<div class="ok" id="ok-integ">✅ Integração salva!</div>
-
-<div class="fg" style="margin-top:14px;padding-top:12px;border-top:1px solid #e0e0e0">
-  <div class="lbl">📲 WhatsApp do Consultor (Plano B)</div>
-  <input type="tel" id="cfg-wpp" placeholder="Ex: 63999999999 (só números, com DDD)" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:8px;font-size:13px">
-  <div style="font-size:11px;color:#888;margin-top:4px">Se a internet falhar, os dados da cantina serão enviados para este número.</div>
+<!-- v7.92: Configurações reorganizadas no padrão GPL (grupos, ícones de linha, sem vermelho) -->
+<style>
+.cfg-g{background:#fff;border:1px solid #e0e7e0;border-left:4px solid #2E7D32;border-radius:12px;padding:12px 14px;margin-bottom:12px}
+.cfg-gh{display:flex;align-items:center;gap:8px;font-size:15px;font-weight:800;color:#1B5E20}
+.cfg-gs{font-size:11.5px;color:#65766a;margin:2px 0 4px 26px}
+.cfg-sub{font-size:13px;font-weight:800;color:#33691E;margin:14px 0 2px;padding-top:10px;border-top:1px solid #eef2ec}
+.cfg-sub:first-of-type{border-top:none;padding-top:0}
+.cfg-hint{font-size:11.5px;color:#65766a;margin-bottom:6px}
+.cfg-btn{width:100%;margin-top:8px;padding:11px;border-radius:10px;font-size:13px;font-weight:700;cursor:pointer;background:#fff;color:#1B5E20;border:1.5px solid #2E7D32}
+.cfg-btn.am{color:#854F0B;border-color:#BA7517}
+details.cfg-g>summary{list-style:none;cursor:pointer}
+details.cfg-g>summary::-webkit-details-marker{display:none}
+#pg-config [style*="C62828"],#pg-config [style*="c62828"],#pg-config [style*="D32F2F"],#pg-config [style*="E53935"]{color:#854F0B!important;border-color:#BA7517!important}
+#pg-config [style*="FFEBEE"],#pg-config [style*="ffebee"]{background:#FFF8E1!important}
+#pg-config [style*="198, 40, 40"],#pg-config [style*="211, 47, 47"]{color:#854F0B!important;border-color:#BA7517!important}
+#pg-config [style*="255, 235, 238"],#pg-config [style*="FCEBEB"],#pg-config [style*="fcebeb"]{background:#FFF8E1!important}
+</style>
+<div class="cfg-g"><div class="cfg-gh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/></svg><span>Equipe</span></div><div class="cfg-gs">Quem usa o app, quem recebe diária e o Pix de cada um</div><div class="cfg-sub">Usuários e PIN</div><div id="ucfg-l"></div><button class="savb" style="width:100%;margin-top:10px;background:#2E7D32;color:#fff;border-color:#2E7D32;font-weight:700" onclick="addUser()">+ Novo usuário</button>
+<div class="cfg-sub">Diaristas da fazenda</div><div class="cfg-hint">Nomes que aparecem ao lançar diária.</div><div id="cfg-diaristas-lista"></div><button class="savb" style="width:100%;margin-top:10px;background:#2E7D32;color:#fff;border-color:#2E7D32;font-weight:700" onclick="addDiarista()">+ Adicionar diarista</button>
+<div class="cfg-sub">Pix dos colaboradores</div><div class="cfg-hint">Aparece no Fechar Conta.</div><div id="pix-diaristas-l"><div style="font-size:12px;color:#aaa;padding:6px">Nenhum colaborador cadastrado.</div></div>
 </div>
-<button class="sbtn" onclick="salvarWppAdmin()">💾 Salvar número WhatsApp</button>
-<div class="ok" id="ok-wpp">✅ Número salvo!</div>
+<div class="cfg-g"><div class="cfg-gh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect x="5" y="4" width="14" height="17" rx="2"/><path d="M9 4V3h6v1M8.5 10h7M8.5 14h7M8.5 18h4"/></svg><span>Lançamentos</span></div><div class="cfg-gs">Listas usadas ao lançar diária</div><div class="cfg-sub">Tipos de serviço</div><div id="serv-l"></div><div class="addr"><input type="text" id="ns" placeholder="Nome do serviço" style="flex:1"><button class="savb" onclick="addServ()">Adicionar</button></div>
+<div class="cfg-sub">Pragas</div><div class="cfg-hint">Obrigatória quando o serviço é herbicida.</div><div id="cfg-pragas-lista"></div><button class="savb" style="width:100%;margin-top:10px;background:#2E7D32;color:#fff;border-color:#2E7D32;font-weight:700" onclick="addPraga()">+ Adicionar praga</button>
+<div class="cfg-sub">Outros locais</div><div class="cfg-hint">Locais sem pasto para escolher em "Onde foi feito" (ex.: Sede, Corredor, Curral).</div><div id="cfg-outros-l"></div><div class="addr"><input type="text" id="cfg-outro-novo" placeholder="Ex.: Curral" style="flex:1"><button class="savb" onclick="addOutroLocal()">Adicionar</button></div>
 </div>
-<div class="card">
-<div class="stit">📧 Avisos por e-mail</div>
-<div style="font-size:11.5px;color:#666;margin-bottom:8px">Quem recebe o e-mail de trato, mudança de pasto e sem trato. Fica na aba 📧 Avisos E-mail da planilha.</div>
-<div id="av-email"><button class="sbtn" onclick="avAbrir()">Abrir lista</button></div>
+<div class="cfg-g"><div class="cfg-gh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M4 3v8a3 3 0 0 0 6 0V3M7 3v18M17 21V3c-2.2 1.2-3.5 3.6-3.5 7v3h3.5"/></svg><span>Cantina</span></div><div class="cfg-sub">Preços (R$)</div><div class="er"><span>Café da manhã</span><div style="display:flex;gap:7px;align-items:center"><input type="number" style="width:75px" id="p-c" step="0.01"><button class="savb" onclick="sPreco('cafe','p-c')">Salvar</button></div></div>
+<div class="er"><span>Almoço</span><div style="display:flex;gap:7px;align-items:center"><input type="number" style="width:75px" id="p-a" step="0.01"><button class="savb" onclick="sPreco('almoco','p-a')">Salvar</button></div></div>
+<div class="er" style="border:none"><span>Janta</span><div style="display:flex;gap:7px;align-items:center"><input type="number" style="width:75px" id="p-j" step="0.01"><button class="savb" onclick="sPreco('janta','p-j')">Salvar</button></div></div>
+<div class="cfg-sub">WhatsApp de reserva da cantina</div><div class="cfg-hint">Se a refeição não chegar na planilha por falta de internet, a cantina pode mandar por WhatsApp para este número.</div><input type="tel" id="cfg-wpp" placeholder="Ex.: 63999999999 (só números, com DDD)" style="width:100%;padding:10px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;box-sizing:border-box">
+<button class="cfg-btn" onclick="salvarWppAdmin()">Salvar número</button>
+<div class="ok" id="ok-wpp">Número salvo</div>
 </div>
-<div class="card"><div class="stit">🔗 Links por Fazenda</div><div class="info-box" style="font-size:11px">📌 Cada fazenda recebe um link próprio.</div><div id="links-fazendas"></div></div>
-<div class="card"><div class="stit">👤 Links por Funcionário</div><div class="info-box">Link individual: abre direto no PIN da pessoa.</div><div id="links-usuarios"></div></div>
-<div class="card">
-<div class="stit">🏠 Fazendas</div>
-<div id="faz-cfg"></div>
-<div style="margin-top:11px;padding:10px;background:#f9f9f9;border-radius:10px;border:1px solid #eee">
-<div class="lbl" style="margin-bottom:6px">➕ Nova fazenda</div>
-<input type="text" id="nf" placeholder="Nome da fazenda" style="width:100%;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;margin-bottom:6px">
-<input type="text" id="nf-gas" placeholder="URL do Apps Script desta fazenda" style="width:100%;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;margin-bottom:6px">
-<button class="sbtn" style="margin-top:0" onclick="addFaz()">＋ Adicionar fazenda</button>
+<div class="cfg-g"><div class="cfg-gh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3.5 6.5 12 13l8.5-6.5"/></svg><span>Avisos</span></div><div class="cfg-gs">Quem recebe o e-mail de trato, mudança de pasto e sem trato (aba Avisos E-mail da planilha)</div><div id="av-email" style="margin-top:6px"><button class="cfg-btn" onclick="avAbrir()">Abrir lista</button></div>
 </div>
+<div class="cfg-g"><div class="cfg-gh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M3 21V10l9-6 9 6v11"/><path d="M9 21v-6h6v6"/></svg><span>Fazendas e links</span></div><div class="cfg-sub">Fazendas</div><div id="faz-cfg"></div>
+<div style="margin-top:11px;padding:10px;background:#f6f9f5;border-radius:10px;border:1px solid #e0e7e0">
+<div class="lbl" style="margin-bottom:6px">Nova fazenda</div>
+<input type="text" id="nf" placeholder="Nome da fazenda" style="width:100%;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;margin-bottom:6px;box-sizing:border-box">
+<input type="text" id="nf-gas" placeholder="URL do Apps Script desta fazenda" style="width:100%;padding:8px;border:1.5px solid #ddd;border-radius:8px;font-size:13px;margin-bottom:6px;box-sizing:border-box">
+<button class="cfg-btn" style="margin-top:0" onclick="addFaz()">+ Adicionar fazenda</button>
 </div>
-<div class="card"><div class="stit">👥 Usuários e PIN</div><div id="ucfg-l"></div><button class="savb" style="width:100%;margin-top:9px;background:#2d7a1f;color:#fff;border-color:#2d7a1f;font-weight:700" onclick="addUser()">＋ Novo usuário</button></div>
-<div class="card"><div class="stit">💰 Pix dos Colaboradores</div><div id="pix-diaristas-l"><div style="font-size:12px;color:#aaa;padding:6px">Nenhum colaborador cadastrado.</div></div></div>
-<div class="card"><div class="stit">🌿 Pragas (aplicação de herbicida)</div><div style="font-size:12px;color:#65766a;margin-bottom:10px">Aparecem como botões ao lançar "Aplicação herbicida". Só consultor/dono edita.</div><div id="cfg-pragas-lista"></div><button onclick="addPraga()" class="savb" style="width:100%;margin-top:10px;background:#E65100;color:#fff;border-color:#E65100;font-weight:700">＋ Adicionar praga</button></div>
-<div class="card"><div class="stit">👥 Diaristas da fazenda</div><div style="font-size:12px;color:#65766a;margin-bottom:10px">Nomes disponíveis para lançar diária. Só consultor/dono cadastra.</div><div id="cfg-diaristas-lista"></div><button onclick="addDiarista()" class="savb" style="width:100%;margin-top:10px;background:#2E7D32;color:#fff;border-color:#2E7D32;font-weight:700">＋ Adicionar diarista</button></div>
-<div class="card"><div class="stit">📋 Tipos de serviço</div><div id="serv-l"></div><div class="addr"><input type="text" id="ns" placeholder="Nome do serviço" style="flex:1"><button class="savb" onclick="addServ()">Add</button></div></div>
-<div class="card">
-<div class="stit">🧾 Preços cantina (R$)</div>
-<div class="er"><span>☕ Café da manhã</span><div style="display:flex;gap:7px;align-items:center"><input type="number" style="width:75px" id="p-c" step="0.01"><button class="savb" onclick="sPreco('cafe','p-c')">Salvar</button></div></div>
-<div class="er"><span>🍽 Almoço</span><div style="display:flex;gap:7px;align-items:center"><input type="number" style="width:75px" id="p-a" step="0.01"><button class="savb" onclick="sPreco('almoco','p-a')">Salvar</button></div></div>
-<div class="er" style="border:none"><span>🌙 Janta</span><div style="display:flex;gap:7px;align-items:center"><input type="number" style="width:75px" id="p-j" step="0.01"><button class="savb" onclick="sPreco('janta','p-j')">Salvar</button></div></div>
+<div class="cfg-sub">Link de cada fazenda</div><div id="links-fazendas"></div>
 </div>
-<!-- CADASTRO DE ÁREAS (ha) -->
-<div class="card">
-  <div class="stit">🗺️ Áreas — Módulos e Pastos (ha)</div>
-  <div style="font-size:11px;color:#888;margin-bottom:10px">Cadastre o ha de cada módulo/pasto para calcular taxa de lotação automaticamente.</div>
-
-  <div style="margin-bottom:10px">
-    <div class="lbl">Fazenda</div>
-    <select id="ar-faz" onchange="rListAreas()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font-size:13px"></select>
-  </div>
-
-  <!-- Tipo -->
-  <div style="display:flex;gap:6px;margin-bottom:10px">
-    <div class="pbtn on" id="ar-tipo-modulo" onclick="sArTipo(this,'modulo')" style="flex:1;padding:8px;text-align:center;cursor:pointer">🔄 Módulo</div>
-    <div class="pbtn" id="ar-tipo-pasto" onclick="sArTipo(this,'pasto')" style="flex:1;padding:8px;text-align:center;cursor:pointer">🌾 Pasto</div>
-  </div>
-
-  <!-- Campos Módulo -->
-  <div id="ar-campos-modulo">
-    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px">
-      <div><div class="lbl">Nº Módulo</div><input type="number" id="ar-mod-num" placeholder="1" min="1" oninput="updArPreview()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font-size:13px"></div>
-      <div><div class="lbl">Piquetes</div><input type="number" id="ar-mod-piq" placeholder="6" min="2" oninput="updArPreview()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font-size:13px"></div>
-      <div><div class="lbl">ha/piquete</div><input type="number" id="ar-mod-ha" placeholder="5.0" min="0" step="0.1" oninput="updArPreview()" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font-size:13px"></div>
-    </div>
-    <div id="ar-preview" style="background:#f0f9e8;border-radius:8px;padding:8px;font-size:12px;color:#1B5E20;margin-bottom:10px;display:none"></div>
-  </div>
-
-  <!-- Campos Pasto -->
-  <div id="ar-campos-pasto" style="display:none">
-    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
-      <div><div class="lbl">Nome (ex: PA01)</div><input type="text" id="ar-pasto-nome" placeholder="PA01" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font-size:13px"></div>
-      <div><div class="lbl">Área total (ha)</div><input type="number" id="ar-pasto-ha" placeholder="8.0" min="0" step="0.1" style="width:100%;padding:8px;border:1px solid #ddd;border-radius:8px;font-size:13px"></div>
-    </div>
-  </div>
-
-  <button class="sbtn" onclick="salvarArea()">💾 Salvar Área</button>
-  <div id="ok-ar" style="display:none;color:#2E7D32;font-size:12px;margin-top:6px;font-weight:700">✅ Salvo!</div>
-
-  <!-- Lista de áreas cadastradas -->
-  <div id="areas-lista" style="margin-top:12px"></div>
-</div>
-
-<div class="card"><div class="stit">📡 Dados pendentes (offline)</div><div id="pend-list"><div style="font-size:12px;color:#888;text-align:center;padding:12px">Nenhum dado pendente.</div></div><button class="sbtn" style="background:#185FA5;margin-top:8px" onclick="syncAgora()">🔄 Sincronizar agora</button></div>
+<details class="cfg-g" style="border-left-color:#888780"><summary><div class="cfg-gh" style="color:#444441"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#5F5E5A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span>Sistema</span><span style="font-size:11.5px;color:#888;font-weight:600;margin-left:auto">tocar para abrir</span></div></summary>
+<div id="cfg-sistema" style="margin-top:8px"></div>
+<div class="cfg-sub">Dados pendentes (sem internet)</div><div id="pend-list"><div style="font-size:12px;color:#888;text-align:center;padding:12px">Nenhum dado pendente.</div></div>
+<button class="cfg-btn" onclick="syncAgora()">Enviar pendentes agora</button>
+<div class="cfg-sub">Planilha</div><button class="cfg-btn" onclick="forcarCarregarNuvem();setTimeout(function(){try{rCfgSistema();}catch(e){}},4000)">Puxar dados da planilha agora</button>
+<button class="cfg-btn" onclick="exportarDadosLocais()">Baixar backup dos dados do aparelho</button>
+<button class="cfg-btn am" onclick="limparTudoLocal()">Limpar dados do aparelho e recarregar</button>
+<div class="ok" id="ok-cloud">Concluído</div>
+<div class="cfg-sub">Link do Apps Script</div><div class="cfg-hint">Só mude se trocar a planilha.</div><input type="text" id="cfg-gs" placeholder="https://script.google.com/macros/s/..." style="width:100%;padding:9px;border:1.5px solid #ddd;border-radius:8px;font-size:12px;box-sizing:border-box">
+<button class="cfg-btn" onclick="salvInteg()">Salvar link</button>
+<div class="ok" id="ok-integ">Link salvo</div>
+</details>
 </div>
 
 </div><!-- fim #app -->
@@ -1928,7 +1889,7 @@ function sp(id,back,prev){document.querySelectorAll('.pg').forEach(p=>p.style.di
     } else {
       try{rMapaMain();rMapa();}catch(e){console.error('rMapa:',e);}
     }var be=document.getElementById('btn-mapa-editor');if(be)be.style.display=(CU&&(CU.r==='Consultor'||CU.r==='Dono'))?'inline-block':'none';setTimeout(function(){try{rMapaMain();rMapa();}catch(e){}},1000);};setTimeout(_rmapa,100);}if(id==='config')setTimeout(()=>{try{rFazCfg();rUcfg();rServL();rLinksUsuarios();rPixDiaristas();rCfgDiaristas();rCfgPragas();// Popular fazendas no select de areas
-var arFaz=document.getElementById('ar-faz');if(arFaz&&arFaz.options.length<=1){arFaz.innerHTML='<option value="">Selecione...</option>'+Object.keys(S.FAZ||{}).map(function(f){return'<option value="'+f+'">'+(f.replace('Fazenda ','🏠 '))+'</option>';}).join('');if(arFaz.options.length===2)arFaz.selectedIndex=1;}rListAreas();const gs=document.getElementById('cfg-gs');if(gs)gs.value=S.cfgGS||'';
+var arFaz=document.getElementById('ar-faz');if(arFaz&&arFaz.options.length<=1){arFaz.innerHTML='<option value="">Selecione...</option>'+Object.keys(S.FAZ||{}).map(function(f){return'<option value="'+f+'">'+(f.replace('Fazenda ','🏠 '))+'</option>';}).join('');if(arFaz.options.length===2)arFaz.selectedIndex=1;}rListAreas();const gs=document.getElementById('cfg-gs');if(gs)gs.value=S.cfgGS||'';try{rCfgOutros();rCfgSistema();}catch(e){}
   var _wppEl=document.getElementById('cfg-wpp');
   if(_wppEl)_wppEl.value=S.wppAdmin||'';const pc=document.getElementById('p-c');if(pc)pc.value=S.PR.cafe;const pa=document.getElementById('p-a');if(pa)pa.value=S.PR.almoco;const pj=document.getElementById('p-j');if(pj)pj.value=S.PR.janta;}catch(e){console.error(e);}},50);if(id==='estoque')setTimeout(()=>{try{popAll();rEst();rEstFeno();}catch(e){}},50);if(id==='consultor')setTimeout(()=>{popAll();rConsultor();},50);if(id==='relatorio')setTimeout(function(){try{rRelatorioDia();}catch(e){console.error('rRelatorioDia:',e);}try{rIaPerg();}catch(e){console.error('rIaPerg:',e);}try{rBoletim();}catch(e){console.error('rBoletim:',e);}},60);
   if(id==='historico')setTimeout(function(){if(S.cfgGS&&navigator.onLine){carregarNuvem(function(){rHistorico();});}else{rHistorico();}},50);if(id==='diaria')setTimeout(function(){
@@ -2197,12 +2158,27 @@ var _dPastos=[''];   // pastos selecionados (Roçar/Aplicação)
 var _dPraga='';      // praga selecionada (Aplicação)
 var _dUsaPraga=false; // v7.88: serviço de herbicida exige praga
 // v7.88: locais fora do mapa (sem pasto) — sempre por lista, nunca digitado
-var D_OUTROS_LOCAIS=[{id:'SEDE',label:'Sede'},{id:'CORREDOR',label:'Corredor'}];
-function _labelLocalDiaria(id){ var a=MAPA_AREAS.find(function(x){return x.id===id;}); if(a) return a.label; var o=D_OUTROS_LOCAIS.find(function(x){return x.id===id;}); return o?o.label:id; }
+// v7.92: lista editável em Configurações → Lançamentos (S.OUTROS_LOCAIS, vai no CONFIG da planilha)
+function _dOutros(){ var l=(S.OUTROS_LOCAIS&&S.OUTROS_LOCAIS.length)?S.OUTROS_LOCAIS:['Sede','Corredor']; return l.map(function(t){ return {id:String(t).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]+/g,'_'), label:t}; }); }
+function rCfgOutros(){ var c=document.getElementById('cfg-outros-l'); if(!c)return;
+  c.innerHTML=_dOutros().map(function(o,i){ return '<div class="er"><span>'+o.label+'</span><button class="savb" onclick="delOutroLocal('+i+')" style="color:#854F0B;border-color:#BA7517">Remover</button></div>'; }).join(''); }
+function addOutroLocal(){ var el=document.getElementById('cfg-outro-novo'); var t=((el&&el.value)||'').trim(); if(!t)return;
+  var l=_dOutros().map(function(o){return o.label;}); if(l.some(function(x){return x.toLowerCase()===t.toLowerCase();})){ alert('Esse local já está na lista.'); return; }
+  l.push(t); S.OUTROS_LOCAIS=l; el.value=''; salvar(); if(S.cfgGS)salvarNuvem(function(){}); rCfgOutros(); }
+function delOutroLocal(i){ var l=_dOutros().map(function(o){return o.label;}); if(l.length<=1){ alert('Deixe pelo menos um local.'); return; }
+  if(!confirm('Remover "'+l[i]+'" da lista? (as diárias já lançadas não mudam)'))return; l.splice(i,1); S.OUTROS_LOCAIS=l; salvar(); if(S.cfgGS)salvarNuvem(function(){}); rCfgOutros(); }
+function rCfgSistema(){ var c=document.getElementById('cfg-sistema'); if(!c)return;
+  var vb=(document.getElementById('ver-banner')||{}).textContent||''; var va=(vb.match(/v\d+\.\d+/)||[''])[0];
+  var u=S._ultNuvem?new Date(S._ultNuvem):null, f=function(n){return ('0'+n).slice(-2);};
+  var ult=u?(f(u.getDate())+'/'+f(u.getMonth()+1)+' às '+f(u.getHours())+'h'+f(u.getMinutes())):'ainda não puxou nesta sessão';
+  var pend=(S.queue||[]).length;
+  var lin=function(a,b,warn){ return '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-bottom:1px solid #eef2ec;font-size:12.5px"><span style="color:#65766a">'+a+'</span><b style="color:'+(warn?'#854F0B':'#1B5E20')+';text-align:right">'+b+'</b></div>'; };
+  c.innerHTML=lin('Versão do app',va||'—')+lin('Code.gs publicado',S._backendVer||'antigo (sem versão)',!S._backendVer)+lin('Puxou da planilha',ult,!u)+lin('Pendentes no aparelho',pend?pend+' para enviar':'nenhum',pend>0); }
+function _labelLocalDiaria(id){ var a=MAPA_AREAS.find(function(x){return x.id===id;}); if(a) return a.label; var o=_dOutros().find(function(x){return x.id===id;}); return o?o.label:id; }
 function _optsPastoHTML(sel){
   return '<option value="">Onde foi feito o serviço?</option>'
     +'<optgroup label="Pastos e piquetes">'+MAPA_AREAS.map(function(a){return '<option value="'+a.id+'"'+(sel===a.id?' selected':'')+'>'+a.label+(a.ha?' ('+a.ha+' ha)':'')+'</option>';}).join('')+'</optgroup>'
-    +'<optgroup label="Outros locais">'+D_OUTROS_LOCAIS.map(function(o){return '<option value="'+o.id+'"'+(sel===o.id?' selected':'')+'>'+o.label+'</option>';}).join('')+'</optgroup>';
+    +'<optgroup label="Outros locais">'+_dOutros().map(function(o){return '<option value="'+o.id+'"'+(sel===o.id?' selected':'')+'>'+o.label+'</option>';}).join('')+'</optgroup>';
 }
 function _montaCamposServico(v){
   var dyn=document.getElementById('d-dyn'); if(!dyn)return;
@@ -3728,9 +3704,9 @@ function rEstFeno(){
 }
 
 
-function envD(){const n=(document.getElementById('d-nome')||{}).value||'';const v=parseFloat((document.getElementById('d-val')||{}).value)||0;const faz=(document.getElementById('d-faz')||{}).value||(CU&&CU.fs&&CU.fs.length===1?CU.fs[0]:getFL()[0]||'');const dt=(document.getElementById('d-data')||{}).value||TD;if(!n||!srvSel||!avSel){alert('Preencha nome, serviço e avaliação.');return;}if(!(_dPastos||[]).some(function(p){return p;})){alert('Escolha onde o serviço foi feito.');return;}if(_dUsaPraga&&!_dPraga){alert('Escolha a praga aplicada.');return;}if(!_jaLancouOk('diaria',n,dt))return;if(n&&faz){if(!S.DIARISTAS)S.DIARISTAS={};if(!S.DIARISTAS[faz])S.DIARISTAS[faz]=[];if(!S.DIARISTAS[faz].includes(n))S.DIARISTAS[faz].push(n);}var _pastosSel=(_dPastos||[]).filter(function(p){return p;});
+function envD(){const n=(document.getElementById('d-nome')||{}).value||'';const v=parseFloat((document.getElementById('d-val')||{}).value)||0;const faz=(document.getElementById('d-faz')||{}).value||(CU&&CU.fs&&CU.fs.length===1?CU.fs[0]:getFL()[0]||'');const dt=(document.getElementById('d-data')||{}).value||TD;if(!n||!srvSel){alert('Preencha nome e serviço.');return;}if(!(v>0)){alert('Coloque o valor da diária.');return;}if(!(_dPastos||[]).some(function(p){return p;})){alert('Escolha onde o serviço foi feito.');return;}if(_dUsaPraga&&!_dPraga){alert('Escolha a praga aplicada.');return;}if(!_jaLancouOk('diaria',n,dt))return;if(n&&faz){if(!S.DIARISTAS)S.DIARISTAS={};if(!S.DIARISTAS[faz])S.DIARISTAS[faz]=[];if(!S.DIARISTAS[faz].includes(n))S.DIARISTAS[faz].push(n);}var _pastosSel=(_dPastos||[]).filter(function(p){return p;});
 var _pastosLabels=_pastosSel.map(_labelLocalDiaria);
-const r={tipo:'diaria',faz,n,dt,srv:srvSel==='Outro'?(document.getElementById('d-out')||{}).value:srvSel,v,av:avSel,obs:(document.getElementById('d-obs')||{}).value,lancadoPor:CU?CU.n:'',lanc:new Date().toISOString(),pasto:_pastosLabels.join(', '),pasto_ids:_pastosSel.join(','),praga:_dPraga||''};S.rD.push(r);// despesa criada pelo Fechar Conta
+const r={tipo:'diaria',faz,n,dt,srv:srvSel==='Outro'?(document.getElementById('d-out')||{}).value:srvSel,v,av:'bom',obs:(document.getElementById('d-obs')||{}).value,lancadoPor:CU?CU.n:'',lanc:new Date().toISOString(),pasto:_pastosLabels.join(', '),pasto_ids:_pastosSel.join(','),praga:_dPraga||''};S.rD.push(r);// despesa criada pelo Fechar Conta
 enviarDado(r);showOk('ok-d');document.getElementById('d-val').value='';document.getElementById('d-obs').value='';document.querySelectorAll('#d-servs .bopt,.avbtn').forEach(b=>b.classList.remove('sel'));srvSel='';avSel='';_dPastos=[''];_dPraga='';var _dd=document.getElementById('d-dyn');if(_dd)_dd.innerHTML='';setTimeout(()=>{sp('home',false);rUlt();},1600);}
 
 function envT(){const co=(document.getElementById('t-cocho')||{}).value;const pr=(document.getElementById('t-prod')||{}).value;const q=parseFloat((document.getElementById('t-qtd')||{}).value)||0;if(!co||!pr||!q){alert('Selecione lote, produto e quantidade.');return;}const dt=(document.getElementById('t-data')||{}).value||TD;if(!_jaLancouOk('trato',co,dt))return;const faz=(document.getElementById('t-faz')||{}).value;const cab=parseInt((document.getElementById('t-cab')||{}).value)||0;/* v6.27: trato NÃO baixa mais o q direto — isso causava dupla contagem (o saldo já
@@ -4526,7 +4502,7 @@ function feedEditarDiaria(idx){
   var servs=(S.SERVS||[]).slice(); if(srvOld&&servs.indexOf(srvOld)<0) servs.unshift(srvOld);
   // v7.89: local (lista, obrigatório) e praga (lista, obrigatória no herbicida) também se editam
   var locOld=String(r.pasto||''), pragaOld=String(r.praga||'');
-  var locs=[{v:'',t:'Onde foi feito?'}].concat(MAPA_AREAS.map(function(a){return {v:a.label,t:a.label+(a.ha?' ('+a.ha+' ha)':'')};}), D_OUTROS_LOCAIS.map(function(o){return {v:o.label,t:o.label};}));
+  var locs=[{v:'',t:'Onde foi feito?'}].concat(MAPA_AREAS.map(function(a){return {v:a.label,t:a.label+(a.ha?' ('+a.ha+' ha)':'')};}), _dOutros().map(function(o){return {v:o.label,t:o.label};}));
   if(locOld&&!locs.some(function(o){return o.v===locOld;})) locs.push({v:locOld,t:locOld+' (como está gravado)'});
   var pragas=((S.PRAGAS&&S.PRAGAS.length)?S.PRAGAS:['Assa-peixe','Capim PT','Capim duro','Juquira','Feijão']).slice();
   ['Capim PT','Toco','Palmeira'].forEach(function(x){ if(!pragas.some(function(p){return String(p).toLowerCase()===x.toLowerCase();})) pragas.push(x); });
@@ -4537,7 +4513,7 @@ function feedEditarDiaria(idx){
      {id:'loc',label:'Onde foi feito *',tipo:'select',valor:locOld,opts:locs},{id:'praga',label:'Praga aplicada (obrigatória no herbicida)',tipo:'select',valor:pragaOld,opts:pragOpts}],
     null,
     function(v){ var nNew=(v.n||'').trim(), vNew=_num(v.v);
-      if(!nNew){ alert('O nome não pode ficar vazio.'); return false; } if(isNaN(vNew)||vNew<0){ alert('Valor inválido.'); return false; }
+      if(!nNew){ alert('O nome não pode ficar vazio.'); return false; } if(isNaN(vNew)||!(vNew>0)){ alert('Coloque o valor da diária (maior que zero).'); return false; }
       if(!v.loc){ alert('Escolha onde o serviço foi feito.'); return false; }
       var ehHerb=/aplica|herbic/i.test(v.srv||''); if(ehHerb&&!v.praga){ alert('Escolha a praga aplicada.'); return false; }
       var pragaNew=ehHerb?v.praga:(v.praga||'');
@@ -8626,7 +8602,7 @@ function salvarNuvem(cb){
 
   // cfgBase SEM MAPA_COORDS (evita URL grande demais)
   var cfgBase={FAZ:S.FAZ,US:S.US,EST:S.EST,SERVS:S.SERVS,PRAGAS:S.PRAGAS,PR:S.PR,
-    LOTES:S.LOTES,LOTES_VENDIDOS:S.LOTES_VENDIDOS||[],AREAS:S.AREAS||{},MAPA_ALOC:S.MAPA_ALOC||{},
+    LOTES:S.LOTES,LOTES_VENDIDOS:S.LOTES_VENDIDOS||[],AREAS:S.AREAS||{},MAPA_ALOC:S.MAPA_ALOC||{},OUTROS_LOCAIS:S.OUTROS_LOCAIS||['Sede','Corredor'],
     DIARISTAS:S.DIARISTAS,cfgGS:S.cfgGS,cfgGHT:S.cfgGHT||'',
     NOTAS:S.NOTAS||{},PIX_D:S.PIX_D||{},PROD_GEN:S.PROD_GEN||{}};
   var cfgReg={rD:(S.rD||[]).filter(function(r){return !r._apagado;}),rT:(S.rT||[]).filter(function(r){return !r._apagado;}),rC:(S.rC||[]).filter(function(r){return !r._apagado;}),rE:(S.rE||[]).filter(function(r){return !r._apagado;}),
@@ -8839,6 +8815,8 @@ function _carregarNuvemReal(cb){
           }
           else if(!S.LOTES||!S.LOTES.length)S.LOTES=DEFAULT.LOTES;
           if(cfg.AREAS)S.AREAS=cfg.AREAS;
+          if(cfg.OUTROS_LOCAIS&&cfg.OUTROS_LOCAIS.length)S.OUTROS_LOCAIS=cfg.OUTROS_LOCAIS;
+          S._ultNuvem=Date.now(); S._backendVer=cfg._versao||'';   // v7.92: Configurações → Sistema
           if(cfg.PROD_GEN)S.PROD_GEN=cfg.PROD_GEN;
           if(cfg.PV_AUT)S.PV_AUT=cfg.PV_AUT; if(cfg.PV_ALERTA_OK)S.PV_ALERTA_OK=cfg.PV_ALERTA_OK; if(cfg.ORIENT)S.ORIENT=cfg.ORIENT;
           if(cfg.PESAGEM){S.PESAGEM=cfg.PESAGEM;try{_reconstruirHistoricoPorBrinco();}catch(e){}}
