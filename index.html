@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 05/12/2026 v7.88</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 05/12/2026 v7.89</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -4166,10 +4166,19 @@ function _diaCal(nome, mes){
     if(rs.length){ var temPend=rs.some(function(r){return !r.pago;}); st=temPend?'background:#FFF3D6;color:#633806;border:1.5px solid #F9A825;font-weight:800':'background:#E8F5E9;color:#1B5E20;font-weight:800'; }
     cel+='<div style="padding:6px 0;border-radius:6px;'+st+'">'+dd+(rs.length>1?'<sup>×'+rs.length+'</sup>':'')+'</div>';
   }
+  var _bt='border-radius:8px;padding:3px 10px;font-size:11px;font-weight:700;cursor:pointer;background:#fff;';
   var itens=doMes.map(function(r){
+    var gi=S.rD.indexOf(r);
     return '<div style="padding:6px 0;border-bottom:1px solid #eee;font-size:13px"><b>'+_diaSem(r.dt)+' '+String(r.dt).substring(8,10)+'/'+String(r.dt).substring(5,7)+'</b> · '+(r.srv||'')+' · R$ '+(r.v||0)
       +(r.pago?' <span style="color:#1B5E20;font-size:11px;font-weight:700">pago</span>':' <span style="color:#854F0B;font-size:11px;font-weight:700">a pagar</span>')
-      +_diaLancLinha(r)+'</div>';
+      +(r.pasto?'<div style="font-size:11px;color:#555">'+r.pasto+(r.praga?' · '+r.praga:'')+'</div>':'<div style="font-size:11px;color:#a65a00">sem local</div>')
+      +_diaLancLinha(r)
+      +(_diaPodeVerLanc()?'<div style="display:flex;gap:6px;margin-top:5px">'
+        +'<button onclick="feedEditarDiaria('+gi+')" style="'+_bt+'border:1.5px solid #1565C0;color:#1565C0">editar</button>'
+        +(r.pago?'<button onclick="desfazerPagoDiaria('+gi+')" style="'+_bt+'border:1.5px solid #a65a00;color:#a65a00">desfazer pago</button>'
+               :'<button onclick="pagarDiaria('+gi+');_diaRefresh()" style="'+_bt+'border:1.5px solid #2E7D32;color:#1B5E20">pagar</button>')
+        +'</div>':'')
+      +'</div>';
   }).join('') || '<div style="font-size:12px;color:#999;padding:8px 0">Sem diária neste mês.</div>';
   var mAnt=new Date(y,m-1,1), mProx=new Date(y,m+1,1);
   var fm=function(d){ return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); };
@@ -4228,7 +4237,9 @@ function rPanLista(){
           var quando=G.l.length>1 ? _diaSem(a.dt)+' '+_fd(a.dt).substring(0,2)+' a '+_diaSem(z.dt)+' '+_fd(z.dt) : _diaSem(a.dt)+' '+_fd(a.dt);
           return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #eee">'
             +'<div style="font-size:12px;color:#333"><b>'+quando+'</b> · '+(a.srv||'')+(G.l.length>1?' · '+G.l.length+' dias':'')+(G.l.length===1?_diaLancLinha(a):'')+'</div>'
-            +'<button onclick="_diaPagarGrupo(\''+idx+'\')" style="flex-shrink:0;border:1.5px solid #2E7D32;background:#fff;color:#1B5E20;border-radius:8px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer">pagar</button></div>';
+            +'<div style="display:flex;gap:6px;flex-shrink:0">'
+            +(_diaPodeVerLanc()?'<button onclick="'+(G.l.length===1?'feedEditarDiaria('+idx+')':'_diaCal(\''+esc+'\')')+'" style="border:1.5px solid #1565C0;background:#fff;color:#1565C0;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">editar</button>':'')
+            +'<button onclick="_diaPagarGrupo(\''+idx+'\')" style="border:1.5px solid #2E7D32;background:#fff;color:#1B5E20;border-radius:8px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer">pagar</button></div></div>';
         }).join('');
         return '<div style="background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:10px 12px;margin-bottom:8px">'
           +'<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:15px;font-weight:800;color:#222">'+P.n+'</span><span style="font-size:15px;font-weight:800;color:#1B5E20">R$ '+P.tot+'</span></div>'
@@ -4254,6 +4265,30 @@ function rPanLista(){
 }
 
 
+// v7.89: ao trocar o nome na edição, não deixa ficar 2 diárias da mesma pessoa no mesmo dia
+function _jaLancouOkEdit(r,nome){
+  var ja=(S.rD||[]).some(function(x){ return x!==r&&!x._apagado&&(x.tipo==='diaria'||x.srv)&&String(x.n||'')===String(nome)&&String(x.dt||'').substring(0,10)===String(r.dt||'').substring(0,10); });
+  if(ja){ alert(nome+' já tem diária em '+String(r.dt).substring(8,10)+'/'+String(r.dt).substring(5,7)+'. Não dá para ficar com duas no mesmo dia.'); return false; }
+  return true;
+}
+function _diaRefresh(){ try{ rPan(); }catch(e){} var m=document.getElementById('dia-cal'); if(m&&m.dataset.nome) try{ _diaCal(m.dataset.nome, m.dataset.mes); }catch(e){} }
+// v7.89: desfazer pagamento (volta para "a pagar" no app e na planilha)
+function desfazerPagoDiaria(idx){
+  var r=S.rD[idx]; if(!r||!r.pago) return;
+  if(!confirm('Desfazer o pagamento de '+r.n+' em '+String(r.dt).substring(8,10)+'/'+String(r.dt).substring(5,7)+' ('+(r.srv||'')+', R$ '+(r.v||0)+')?\n\nA diária volta para "a pagar".')) return;
+  // se o pagamento ainda estava na fila (sem internet), só tira da fila
+  var naFila=r._pgFila&&(S.queue||[]).some(function(q){return q.uid===r._pgFila;});
+  if(naFila) S.queue=S.queue.filter(function(q){return q.uid!==r._pgFila;});
+  r.pago=false; delete r.pago_por; delete r.pago_dt; delete r._pgFila;
+  salvar();
+  if(S.cfgGS&&!naFila){
+    S.queue=S.queue||[];
+    S.queue.push({_acao:'atualizar_diaria', uid:_uid(), tipo:'atualizar_diaria', dt:r.dt, n:r.n, srv:r.srv||'', v:r.v, st:'A Pagar', faz:r.faz||''});
+    salvar();
+    if(navigator.onLine) syncAgora(true); else showOk('⚠️ Offline. A planilha volta para "A Pagar" quando conectar.','#E65100');
+  }
+  _diaRefresh();
+}
 function pagarDiaria(idx){
   var r=S.rD[idx]; if(!r) return;
   r.pago=true;
@@ -4487,14 +4522,28 @@ function feedEditarDiaria(idx){
   if(!(S.cfgGS && navigator.onLine)){ alert('⚠️ Sem conexão. A edição precisa de internet para gravar na planilha.'); return; }
   var nOld=r.n||'', srvOld=r.srv||'', vOld=parseFloat(r.v)||0;
   var servs=(S.SERVS||[]).slice(); if(srvOld&&servs.indexOf(srvOld)<0) servs.unshift(srvOld);
-  _feedModal('Editar diária', (r.dt||'').split('-').reverse().join('/'),
-    [{id:'n',label:'Colaborador',valor:nOld},{id:'srv',label:'Serviço',tipo:'select',valor:srvOld,opts:servs,meia:true},{id:'v',label:'Valor (R$)',tipo:'number',valor:vOld.toFixed(2).replace('.',','),meia:true}],
+  // v7.89: local (lista, obrigatório) e praga (lista, obrigatória no herbicida) também se editam
+  var locOld=String(r.pasto||''), pragaOld=String(r.praga||'');
+  var locs=[{v:'',t:'Onde foi feito?'}].concat(MAPA_AREAS.map(function(a){return {v:a.label,t:a.label+(a.ha?' ('+a.ha+' ha)':'')};}), D_OUTROS_LOCAIS.map(function(o){return {v:o.label,t:o.label};}));
+  if(locOld&&!locs.some(function(o){return o.v===locOld;})) locs.push({v:locOld,t:locOld+' (como está gravado)'});
+  var pragas=((S.PRAGAS&&S.PRAGAS.length)?S.PRAGAS:['Assa-peixe','Capim PT','Capim duro','Juquira','Feijão']).slice();
+  ['Capim PT','Toco','Palmeira'].forEach(function(x){ if(!pragas.some(function(p){return String(p).toLowerCase()===x.toLowerCase();})) pragas.push(x); });
+  if(pragaOld&&pragas.indexOf(pragaOld)<0) pragas.push(pragaOld);
+  var pragOpts=[{v:'',t:'— (não é herbicida) —'}].concat(pragas.map(function(x){return {v:x,t:x};}));
+  _feedModal('Editar diária', (r.dt||'').split('-').reverse().join('/')+(r.pago?' · já paga':' · a pagar'),
+    [{id:'n',label:'Colaborador',valor:nOld},{id:'srv',label:'Serviço',tipo:'select',valor:srvOld,opts:servs,meia:true},{id:'v',label:'Valor (R$)',tipo:'number',valor:vOld.toFixed(2).replace('.',','),meia:true},
+     {id:'loc',label:'Onde foi feito *',tipo:'select',valor:locOld,opts:locs},{id:'praga',label:'Praga aplicada (obrigatória no herbicida)',tipo:'select',valor:pragaOld,opts:pragOpts}],
     null,
     function(v){ var nNew=(v.n||'').trim(), vNew=_num(v.v);
       if(!nNew){ alert('O nome não pode ficar vazio.'); return false; } if(isNaN(vNew)||vNew<0){ alert('Valor inválido.'); return false; }
-      if(nNew===nOld && v.srv===srvOld && Math.abs(vNew-vOld)<0.01) return;
-      _feedServ(r.faz,'editar_diaria',{dt:r.dt,n:r.n,n_old:nOld,n_new:nNew,srv_old:srvOld,v_old:vOld,srv_new:v.srv,v_new:vNew,faz:r.faz||''},function(){
-        r.n=nNew; r.srv=v.srv; r.v=vNew; salvar(); _feedDepois('✅ Diária editada na planilha.');
+      if(!v.loc){ alert('Escolha onde o serviço foi feito.'); return false; }
+      var ehHerb=/aplica|herbic/i.test(v.srv||''); if(ehHerb&&!v.praga){ alert('Escolha a praga aplicada.'); return false; }
+      var pragaNew=ehHerb?v.praga:(v.praga||'');
+      if(nNew===nOld && v.srv===srvOld && Math.abs(vNew-vOld)<0.01 && v.loc===locOld && pragaNew===pragaOld) return;
+      if(nNew!==nOld && !_jaLancouOkEdit(r,nNew)) return false;
+      _feedServ(r.faz,'editar_diaria',{dt:r.dt,n:r.n,n_old:nOld,n_new:nNew,srv_old:srvOld,v_old:vOld,srv_new:v.srv,v_new:vNew,pasto_new:v.loc,praga_new:pragaNew,faz:r.faz||''},function(){
+        r.n=nNew; r.srv=v.srv; r.v=vNew; r.pasto=v.loc; var _a=MAPA_AREAS.find(function(a){return a.label===v.loc;}); r.pasto_ids=_a?_a.id:''; r.praga=pragaNew;
+        salvar(); _diaRefresh(); _feedDepois('✅ Diária editada na planilha.');
       },'Não encontrei essa diária na planilha para editar — nada foi alterado. Pode ser duplicada ou ainda não sincronizada.');
     });
 }
