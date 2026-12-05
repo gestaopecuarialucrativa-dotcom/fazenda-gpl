@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 05/12/2026 v7.92</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 05/12/2026 v7.94</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -8539,7 +8539,11 @@ function gerarRelPreviewPDF(){
 // ══════════════════════════════
 
 // ══ MODAL PDF INLINE ══
-function pdfModalAbrir(titulo, html){
+function pdfModalAbrir(titulo, html, nomeArq){
+  // v7.93: nome do arquivo ao salvar o PDF = nome do relatório + data (antes saía "GPL Fazenda.pdf")
+  var _hj=new Date(), _z=function(n){return ('0'+n).slice(-2);};
+  window._pdfNome = String(nomeArq || ('GPL '+String(titulo||'Relatorio').replace(/<[^>]*>/g,'')+' '+_z(_hj.getDate())+'-'+_z(_hj.getMonth()+1)+'-'+_hj.getFullYear()))
+    .replace(/[\\/:*?"<>|]+/g,'-').replace(/\s+/g,' ').trim();
   var overlay = document.getElementById('pdf-modal-overlay');
   var frame   = document.getElementById('pdf-modal-frame');
   var tit     = document.getElementById('pdf-modal-titulo');
@@ -8578,7 +8582,11 @@ function _fcPerguntaPago(){
 
 function pdfModalImprimir(){
   var frame = document.getElementById('pdf-modal-frame');
-  if(frame && frame.contentWindow) frame.contentWindow.print();
+  if(!(frame && frame.contentWindow)) return;
+  var nome=window._pdfNome||'', velho=document.title;
+  try{ if(nome){ frame.contentDocument.title=nome; document.title=nome; } }catch(e){}
+  frame.contentWindow.print();
+  setTimeout(function(){ document.title=velho; }, 1500);
 }
 // ══════════════════════
 var _syncErroDetalhe=''; // v7.68: era lida antes de existir e travava o aviso de erro do envio
@@ -13538,7 +13546,7 @@ function _fcPix(n){
   var k=Object.keys(d).find(function(x){return _normNome(x)===alvo;});
   var o=k?d[k]:{};
   var chave=typeof o==='string'?o:(o.chave||'');
-  var titular=(o&&typeof o==='object')?(o.titular||''):'';
+  var titular=(o&&typeof o==='object')?(o.titular||o.favorecido||''):'';
   return {chave:chave, titular:titular};
 }
 
@@ -13928,7 +13936,8 @@ function gerarPDFFConta(){
   // v7.68: fecha a janela do Fechar Conta (ela ficava por cima do PDF no celular) e, ao fechar o PDF, pergunta se marca como pago
   fecharFC();
   window._pdfFcPend=true;
-  pdfModalAbrir('Fechamento de Conta', html);
+  var _selN=(sel||[]).map(function(x){return (x&&x.n)||x;}).filter(Boolean);
+  pdfModalAbrir('Fechamento de Conta', html, 'GPL Diarias '+(_selN.length===1?_selN[0]+' ':'')+String(deFmt).replace(/\//g,'-')+' a '+String(ateFmt).replace(/\//g,'-'));
 }
 
 
@@ -14288,7 +14297,7 @@ function rPixDiaristas(){
     var pk=Object.keys(S.PIX_D).find(function(x){return x.toLowerCase()===n.toLowerCase();})||n;
     var d=S.PIX_D[pk]||{};
     var chave=typeof d==='string'?d:(d.chave||'');
-    var titular=typeof d==='string'?'':(d.titular||'');
+    var titular=typeof d==='string'?'':(d.titular||d.favorecido||'');
     var temPix=chave.trim().length>0;
     var wrap=document.createElement('div');
     wrap.style.cssText='background:#f9f9f9;border:1.5px solid '+(temPix?'#4CAF50':'#ddd')+';border-radius:10px;padding:10px;margin-bottom:8px';
@@ -14332,7 +14341,8 @@ function salvarPix(nome,k){
   if(!S.PIX_D)S.PIX_D={};
   var chave=(document.getElementById('pix-d-'+k)||{}).value||'';
   var titular=(document.getElementById('tit-d-'+k)||{}).value||'';
-  S.PIX_D[nome]={chave:chave.trim(),titular:titular.trim()};
+  // v7.94: a planilha (💳 Pix, coluna Favorecido) usa o campo "favorecido"; antes o app gravava "titular" e o nome se perdia
+  S.PIX_D[nome]={chave:chave.trim(),titular:titular.trim(),favorecido:titular.trim()};
   salvar();
   if(S.cfgGS&&navigator.onLine&&_podeSync())setTimeout(function(){salvarNuvem(null);},800);
   var inp=document.getElementById('pix-d-'+k);
