@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 05/12/2026 v7.94</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 06/12/2026 v7.95</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -1735,7 +1735,10 @@ function _chvF(n){ return (Math.round(n*10)/10).toLocaleString('pt-BR'); }
 function _chvBr(d){ return d.split('-').reverse().slice(0,2).join('/'); }
 function _chvNomeMes(mes){ return _MESES[parseInt(mes.substring(5,7),10)-1]+' '+mes.substring(0,4); }
 function _chvCor(mm){ return mm>=15?['#378ADD','#fff']:mm>=6?['#85B7EB','#0C447C']:mm>0?['#B5D4F4','#0C447C']:['#f3f5f3','#aaa']; }
-function _chvLinha(d){ var mm=Number(d.mm)||0; return _diaSem(d.dia)+' '+_chvBr(d.dia)+'|'+_chvF(mm)+' mm'+(d.int?' · '+String(d.int).toLowerCase():'')+(d.hora?' às '+d.hora:''); }
+// v7.95: horário de cada chuva do dia (coluna "Chuvas do dia" do Code.gs v4.52: "8-9:2|20-21:1")
+function _chvEventos(d){ var out=[]; String((d&&d.ev)||'').split('|').forEach(function(x){ var m=x.match(/^(\d+)-(\d+):([\d.,]+)$/); if(m) out.push({de:+m[1],ate:+m[2],mm:parseFloat(m[3].replace(',','.'))||0}); }); return out; }
+function _chvEvTxt(d){ var ev=_chvEventos(d); if(!ev.length) return d&&d.hora?'mais forte às '+d.hora:''; return ev.map(function(e){ return e.de+'h às '+e.ate+'h ('+_chvF(e.mm)+' mm)'; }).join(' · '); }
+function _chvLinha(d){ var mm=Number(d.mm)||0; return _diaSem(d.dia)+' '+_chvBr(d.dia)+'|'+_chvF(mm)+' mm'+(d.int?' · '+String(d.int).toLowerCase():'')+'|'+_chvEvTxt(d); }
 function _chvAndar(k){ var y=parseInt(_chvMes.substring(0,4),10), m=parseInt(_chvMes.substring(5,7),10)+k; if(m<1){m=12;y--;} if(m>12){m=1;y++;} var nv=y+'-'+('0'+m).slice(-2); if(nv>TD.substring(0,7)) return; _chvMes=nv; rChuvaMes(); }
 function rChuvaMes(){
   var el=document.getElementById('rel-chuva'); if(!el) return;
@@ -1746,7 +1749,7 @@ function rChuvaMes(){
   var cal=''; for(var i=0;i<pri;i++) cal+='<div></div>';
   for(var d=1;d<=nd;d++){ var k=_chvMes+'-'+('0'+d).slice(-2), r=D.por[k], mm=r?(Number(r.mm)||0):0, c=_chvCor(mm), fut=k>TD;
     cal+='<div style="background:'+(fut?'#fff':c[0])+';color:'+(fut?'#ccc':c[1])+';border-radius:6px;padding:3px 0;min-height:34px;text-align:center;font-size:11px'+(k===TD?';outline:2px solid #1B5E20':'')+'"><div>'+d+'</div>'+(mm?'<div style="font-weight:800">'+_chvF(mm)+'</div>':'')+'</div>'; }
-  var lista=D.lista.slice().reverse().map(function(r){ var p=_chvLinha(r).split('|'); return '<div style="display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f0f0f0;font-size:13px"><span>'+p[0]+'</span><span style="color:#0C447C;font-weight:600">'+p[1]+'</span></div>'; }).join('');
+  var lista=D.lista.slice().reverse().map(function(r){ var p=_chvLinha(r).split('|'); return '<div style="padding:7px 0;border-bottom:1px solid #f0f0f0;font-size:13px"><div style="display:flex;justify-content:space-between"><span>'+p[0]+'</span><span style="color:#0C447C;font-weight:600">'+p[1]+'</span></div>'+(p[2]?'<div style="font-size:11.5px;color:#185FA5;margin-top:2px">'+p[2]+'</div>':'')+'</div>'; }).join('');
   var lido=D.ultima&&D.ultima.quando?String(D.ultima.quando):'';
   el.innerHTML='<div class="card" style="padding:14px;margin-bottom:10px">'
     +'<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">'
@@ -1774,7 +1777,7 @@ function gerarPDFChuvaMes(){
     cal+='<td style="background:'+c[0]+';color:'+c[1]+'"><div>'+d+'</div><b>'+(mm?_chvF(mm):'&nbsp;')+'</b></td>'; }
   cal+='</tr>';
   var kp=function(v,l){ return '<div class="k"><b>'+v+'</b><span>'+l+'</span></div>'; };
-  var lin=D.lista.map(function(r){ return '<tr><td>'+_diaSem(r.dia)+' '+r.dia.split('-').reverse().join('/')+'</td><td style="text-align:right"><b>'+_chvF(Number(r.mm)||0)+' mm</b></td><td>'+(r.hora||'')+'</td><td>'+(r.int||'')+'</td></tr>'; }).join('')||'<tr><td colspan="4" style="color:#888">Sem chuva registrada neste mês.</td></tr>';
+  var lin=D.lista.map(function(r){ return '<tr><td>'+_diaSem(r.dia)+' '+r.dia.split('-').reverse().join('/')+'</td><td style="text-align:right"><b>'+_chvF(Number(r.mm)||0)+' mm</b></td><td>'+_chvEvTxt(r)+'</td><td>'+(r.int||'')+'</td></tr>'; }).join('')||'<tr><td colspan="4" style="color:#888">Sem chuva registrada neste mês.</td></tr>';
   var html='<!DOCTYPE html><html><head><meta charset="UTF-8"><title>Chuva '+_chvNomeMes(_chvMes)+' — GPL</title><style>body{font-family:Arial,"Segoe UI",Roboto,sans-serif;padding:20px;color:#222;max-width:800px;margin:0 auto;background:#fff}'+_pdfTimbreCss()
     +'.ks{display:flex;gap:10px;margin:14px 0}.k{flex:1;background:#E6F1FB;border-radius:10px;padding:10px 6px;text-align:center}.k b{display:block;font-size:20px;color:#0C447C}.k span{font-size:11px;color:#185FA5}'
     +'.cal{width:100%;border-collapse:separate;border-spacing:3px;margin:8px 0 4px}.cal th{font-size:10px;color:#999;font-weight:600}.cal td{width:14.28%;height:40px;border-radius:5px;text-align:center;font-size:10px;vertical-align:top;padding-top:3px}.cal td b{font-size:12px;display:block}'
@@ -1784,7 +1787,7 @@ function gerarPDFChuvaMes(){
     +_pdfTimbre('Chuva — '+_chvNomeMes(_chvMes),'Pluviômetro da sede',faz)
     +'<div class="ks">'+kp(_chvF(D.tot)+' mm','no mês')+kp(D.n,'dias com chuva')+kp(D.mx?_chvF(Number(D.mx.mm))+' mm':'—',D.mx?'maior · '+_chvBr(D.mx.dia):'maior chuva')+kp(_chvF(D.tAno)+' mm','no ano até o mês')+'</div>'
     +'<table class="cal"><tr><th>Dom</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th></tr>'+cal+'</table>'
-    +'<table class="ls"><tr><th>Dia</th><th style="text-align:right">Chuva</th><th>Hora mais forte</th><th>Intensidade</th></tr>'+lin+'</table>'
+    +'<table class="ls"><tr><th>Dia</th><th style="text-align:right">Chuva</th><th>Horário das chuvas</th><th>Intensidade</th></tr>'+lin+'</table>'
     +_pdfRodape()+'</body></html>';
   var w=window.open('','_blank'); if(!w){ alert('O navegador bloqueou a janela do PDF. Libere pop-ups para este site.'); return; }
   w.document.write(html); w.document.close(); setTimeout(function(){ try{w.print();}catch(e){} },600);
@@ -8508,7 +8511,7 @@ function relAbrir(k){
   if(k==='dia'){_relDiaOpen=true;mostra('rel-dia');try{rRelatorioDia();}catch(e){console.error(e);}}
   else if(k==='ia'){mostra('ia-perg');try{rIaPerg();}catch(e){}}
   else if(k==='bol'){mostra('bol-sem');try{rBoletim();}catch(e){}}
-  else if(k==='chuva'){mostra('rel-chuva');try{rChuvaMes();_chuvaCarregar();}catch(e){console.error(e);}}
+  else if(k==='chuva'){mostra('rel-chuva');try{ _chvMes=null; rChuvaMes(); _chuvaCarregar(true); }catch(e){console.error(e);}}   // v7.95: abre sempre no mês atual e busca da planilha na hora
   else {rRelTab(k);if(k==='compra')try{_tcAba(_tcAbaAt);}catch(e){} if(k==='fazenda')try{rRelFazendaPreview();}catch(e){} if(k==='pagamentos')try{rRelPagamentosPreview();}catch(e){}}
   window.scrollTo(0,0);
 }
