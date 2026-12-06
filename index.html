@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 06/12/2026 v7.95</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 06/12/2026 v7.96</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -1575,7 +1575,7 @@ salvar._t=null;
 
 // ═══ LOGIN ═══
 let loginFaz=null,loginUser=null,pinBuf='',CU=null,prevPage=null;
-function initLogin(){const p=new URLSearchParams(window.location.search);const u=p.get('user');const f=p.get('faz');if(u){const sl=u.toLowerCase();const us=S.US.find(x=>{const ns=x.n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return ns===sl;});if(us){loginUser=S.US.indexOf(us);mostrarPin(us);return;}}if(f){const fn=f.toLowerCase().replace(/-/g,' ');const faz=Object.keys(S.FAZ).find(x=>x.toLowerCase().includes(fn));if(faz){loginFaz=faz;mostrarUsers(faz);return;}}mostrarFazendas();}
+function initLogin(){const p=new URLSearchParams(window.location.search);const u=p.get('user');const f=p.get('faz');if(u){const sl=u.toLowerCase();const us=S.US.find(x=>{const ns=x.n.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');return ns===sl;});if(us){loginUser=S.US.indexOf(us);mostrarPin(us);return;}}if(f){const fn=f.toLowerCase().replace(/-/g,' ');const faz=Object.keys(S.FAZ).find(x=>x.toLowerCase().includes(fn));if(faz){loginFaz=faz;mostrarUsers(faz);return;}}var _f1=Object.keys(S.FAZ||{})[0];if(_f1){loginFaz=_f1;mostrarUsers(_f1);}else mostrarFazendas();}
 function mostrarFazendas(){document.getElementById('step-faz').style.display='block';document.getElementById('step-user').style.display='none';document.getElementById('step-pin').style.display='none';const l=document.getElementById('faz-list');if(!l)return;var fazendas=Object.assign({},DEFAULT.FAZ,S.FAZ||{});l.innerHTML=Object.keys(fazendas).map(f=>`<div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e8e8e8;border-radius:12px;background:#fff;cursor:pointer;margin-bottom:8px" onclick="selecionarFaz('${f}')"><span style="width:36px;height:36px;border-radius:10px;background:#E8F5E9;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg></span><div style="flex:1;font-size:14px;font-weight:700">${f}</div><span style="color:#888;font-size:18px">›</span></div>`).join('');}
 function acessoConsultor(){loginFaz=null;mostrarUsersLista(S.US.filter(u=>u.r==='Consultor'||u.fs.length===0));document.getElementById('step-faz').style.display='none';document.getElementById('step-user').style.display='block';document.getElementById('step-user-title').textContent='Acesso de consultor';document.getElementById('step-user-faz').textContent='Todas as fazendas';}
 function selecionarFaz(f){loginFaz=f;mostrarUsers(f);}
@@ -1615,7 +1615,7 @@ function _sha256(s){
 
 function _pinHash(p){ return 'h:'+_sha256('gpl-pin|'+String(p)); }
 function _pinOk(u,p){ if(!u||!u.pin) return false; var s=String(u.pin); return s.indexOf('h:')===0 ? s===_pinHash(p) : s===String(p); }
-function validarPin(){const u=S.US[loginUser];if(_pinOk(u,pinBuf)){if(String(u.pin).indexOf('h:')!==0){u.pin=_pinHash(pinBuf);try{salvar();}catch(e){}}entrar(loginUser);}else{for(let i=0;i<4;i++)document.getElementById('pd'+i).classList.add('e');document.getElementById('pin-err').textContent='PIN incorreto. Tente novamente.';setTimeout(()=>{pinBuf='';atualizarPinDots();},1000);}}
+function validarPin(){const u=S.US[loginUser];if(_pinOk(u,pinBuf)){if(String(u.pin).indexOf('h:')!==0){u.pin=_pinHash(pinBuf);try{salvar();}catch(e){}}if(_fazDoUsuario(u).length>1)mostrarEscolhaFaz(loginUser);else{try{sessionStorage.setItem('gpl_faz_ativa',FAZ_ATIVA);sessionStorage.setItem('gpl_faz_user',u.n);}catch(e){}entrar(loginUser);}}else{for(let i=0;i<4;i++)document.getElementById('pd'+i).classList.add('e');document.getElementById('pin-err').textContent='PIN incorreto. Tente novamente.';setTimeout(()=>{pinBuf='';atualizarPinDots();},1000);}}
 function entrar(i){CU=S.US[i];document.getElementById('login-screen').style.display='none';document.getElementById('app').style.display='block';document.getElementById('un').textContent=CU.n.split(' ')[0];
   var banner=document.getElementById('ver-banner');
   if(banner)banner.style.display='none';var verMini=document.getElementById('ver-mini');if(verMini){var _vm=(banner&&banner.textContent)?((banner.textContent.match(/v[0-9][0-9.]*/)||[''])[0]):'';verMini.textContent=(CU.r==='Consultor')?_vm:'';}const v=isV(CU),a=isA(CU);const tb=document.getElementById('tabs');if(a){tb.style.display='flex';buildTabs();}else tb.style.display='none';if(v){document.getElementById('h-nome').textContent='Olá, '+CU.n.split(' ')[0]+'!';document.getElementById('h-data').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});popAll();buildActs();sp('home',false);rUlt();try{rVaqueiroPainel();}catch(e){}}else if(CU.r==='Vaqueiro'){// Vaqueiro vai para home com gauge
@@ -1650,7 +1650,7 @@ function entrar(i){CU=S.US[i];document.getElementById('login-screen').style.disp
 // Mostrar legenda do mapa só para Consultor/Dono
 var _isConsOrDono=CU&&(CU.r==='Consultor'||CU.r==='Dono');
 ['mapa-lote-legenda'].forEach(function(id){var el=document.getElementById(id);if(el)el.style.display=_isConsOrDono?'flex':'none';});}
-function doLogout(){CU=null;loginFaz=null;loginUser=null;pinBuf='';document.getElementById('app').style.display='none';document.getElementById('tabs').style.display='none';document.getElementById('login-screen').style.display='flex';document.getElementById('step-faz').style.display='block';document.getElementById('step-user').style.display='none';document.getElementById('step-pin').style.display='none';if(window.history&&window.history.replaceState)window.history.replaceState({},document.title,window.location.pathname);mostrarFazendas();}
+function doLogout(){try{sessionStorage.removeItem('gpl_faz_ativa');sessionStorage.removeItem('gpl_faz_user');}catch(e){}if(FAZ_REG[FAZ_ATIVA]&&FAZ_REG[FAZ_ATIVA].sufixo){location.reload();return;}CU=null;loginFaz=null;loginUser=null;pinBuf='';document.getElementById('app').style.display='none';document.getElementById('tabs').style.display='none';document.getElementById('login-screen').style.display='flex';document.getElementById('step-faz').style.display='block';document.getElementById('step-user').style.display='none';document.getElementById('step-pin').style.display='none';if(window.history&&window.history.replaceState)window.history.replaceState({},document.title,window.location.pathname);try{initLogin();}catch(e){mostrarFazendas();}}
 
 // ═══ NAVEGAÇÃO ═══
 function voltarPagina(){
@@ -13140,9 +13140,89 @@ function reenviarTodosPendentes(){
 // ═══ UTILITÁRIOS ═══
 function showOk(id){const m=document.getElementById(id);if(!m)return;m.style.display='block';setTimeout(()=>m.style.display='none',3000);}
 
+// ═══ v7.96: DUAS FAZENDAS DO MESMO DONO (Estrela + Canaã) ═══
+// Cada fazenda tem a SUA planilha e os SEUS dados guardados no aparelho. Nada se mistura.
+// A Estrela continua exatamente como era (sem sufixo). A Canaã usa as chaves do aparelho com "__canaa".
+var FAZ_REG={
+  'Fazenda Estrela':{url:DEFAULT.cfgGS,sufixo:''},
+  'Fazenda Canaã':{url:'https://script.google.com/macros/s/AKfycbw7Vb-H0FObZMGtnO8iP7XNgUViHiv0-_0OeqPxvVJa42ZLKrawhw_5J2YLgP1IqTPIVQ/exec',sufixo:'__canaa',
+    mapa:'https://gestaopecuarialucrativa-dotcom.github.io/fazenda-gpl/mapa_canaa.jpeg',
+    areas:[{id:'PA01',label:'Pasto 1',tipo:'pasto',ha:5.9,x:38.4,y:76.7},{id:'PA02',label:'Pasto 2',tipo:'pasto',ha:4.8,x:66.3,y:66.7},{id:'PA03',label:'Pasto 3',tipo:'pasto',ha:16.3,x:58.5,y:44.8}],
+    outros:['Praça','Curral'],papeis:['Consultor','Dono','Vaqueiro']}
+};
+var FAZ_ATIVA='Fazenda Estrela';
+function _fazDoUsuario(u){ if(!u) return []; return Object.keys(FAZ_REG).filter(function(f){ var r=FAZ_REG[f]; return !r.papeis||r.papeis.indexOf(u.r)>=0; }); }
+var _usFazAtiva=null;
+(function(){
+  var fa=''; try{ fa=sessionStorage.getItem('gpl_faz_ativa')||''; }catch(e){}
+  if(!fa||!FAZ_REG[fa]) return;
+  FAZ_ATIVA=fa;
+  var R=FAZ_REG[fa]; if(!R.sufixo) return;            // Estrela: nada muda
+  var usE=null; try{ var raw=localStorage.getItem(STORAGE_KEY); if(raw) usE=(JSON.parse(raw)||{}).US; }catch(e){}
+  var P=Storage.prototype, g=P.getItem, st=P.setItem, rm=P.removeItem;
+  function k(o,x){ x=String(x); return (o===window.localStorage&&x.indexOf('gpl_')===0) ? x+R.sufixo : x; }
+  P.getItem=function(x){ return g.call(this,k(this,x)); };
+  P.setItem=function(x,v){ return st.call(this,k(this,x),v); };
+  P.removeItem=function(x){ return rm.call(this,k(this,x)); };
+  function mapUs(lista){ return (lista&&lista.length?lista:DEFAULT.US).filter(function(u){ return !R.papeis||R.papeis.indexOf(u.r)>=0; }).map(function(u){ var c=JSON.parse(JSON.stringify(u)); c.fs=(c.fs&&c.fs.length)?[fa]:[]; c.faz=fa; return c; }); }
+  _usFazAtiva=mapUs(usE);
+  DEFAULT.US=mapUs(DEFAULT.US);
+  DEFAULT.cfgGS=R.url;
+  DEFAULT.FAZ={}; DEFAULT.FAZ[fa]={cochos:[],prods:[],gasUrl:R.url};
+  DEFAULT.DIARISTAS={}; DEFAULT.DIARISTAS[fa]=['Fábio'];
+  DEFAULT.MAPA_ALOC={};
+  MAPA_AREAS=R.areas;
+})();
+function _aplicarFazAtiva(){
+  var R=FAZ_REG[FAZ_ATIVA]; if(!R||!R.sufixo) return;
+  S.cfgGS=R.url;
+  if(_usFazAtiva&&_usFazAtiva.length) S.US=_usFazAtiva;
+  var fz={}; fz[FAZ_ATIVA]=(S.FAZ&&S.FAZ[FAZ_ATIVA])||{cochos:[],prods:[],gasUrl:R.url}; S.FAZ=fz;
+  if(!S.OUTROS_LOCAIS||!S.OUTROS_LOCAIS.length) S.OUTROS_LOCAIS=R.outros.slice();
+  try{ document.querySelectorAll('img[src*="mapa.jpeg"]').forEach(function(im){ im.src=R.mapa; }); }catch(e){}
+}
+function _entrarNaFaz(f,nome){
+  try{ sessionStorage.setItem('gpl_faz_ativa',f); sessionStorage.setItem('gpl_faz_user',nome); }catch(e){}
+  try{ salvarLocal(); }catch(e){}
+  location.reload();
+}
+function mostrarEscolhaFaz(i){
+  var u=S.US[i], fs=_fazDoUsuario(u);
+  var pin=document.getElementById('step-pin'); if(!pin) { entrar(i); return; }
+  var card=document.getElementById('step-fazesc');
+  if(!card){ card=document.createElement('div'); card.className='login-card'; card.id='step-fazesc'; pin.parentNode.insertBefore(card,pin.nextSibling); }
+  pin.style.display='none'; card.style.display='block';
+  card.innerHTML='<div class="login-title">Qual fazenda?</div><div style="font-size:11px;color:#888;margin-bottom:12px">Olá, '+_nomeExib(u.n).split(' ')[0]+'! Escolha onde vai trabalhar agora.</div>'+
+    fs.map(function(f){ return '<div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e8e8e8;border-radius:12px;background:#fff;cursor:pointer;margin-bottom:8px" onclick="_escolherFaz('+i+',\''+f+'\')"><span style="width:36px;height:36px;border-radius:10px;background:#E8F5E9;display:flex;align-items:center;justify-content:center;flex-shrink:0"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1B5E20" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 10.5 12 3l9 7.5V21H3z"/><path d="M9 21v-6h6v6"/></svg></span><div style="flex:1;font-size:14px;font-weight:700">'+f+'</div><span style="color:#888;font-size:18px">›</span></div>'; }).join('');
+}
+function _escolherFaz(i,f){
+  var c=document.getElementById('step-fazesc'); if(c) c.style.display='none';
+  if(f===FAZ_ATIVA){ try{ sessionStorage.setItem('gpl_faz_ativa',f); sessionStorage.setItem('gpl_faz_user',S.US[i].n); }catch(e){} entrar(i); return; }
+  _entrarNaFaz(f,S.US[i].n);
+}
+function trocarFazenda(){
+  if(!CU) return;
+  var fs=_fazDoUsuario(CU).filter(function(f){ return f!==FAZ_ATIVA; });
+  if(!fs.length) return;
+  var alvo=fs[0];
+  if(fs.length>1){ var esc=prompt('Ir para qual fazenda?\n'+fs.map(function(f,j){return (j+1)+' = '+f;}).join('\n')); var n=parseInt(esc,10); if(!(n>=1&&n<=fs.length)) return; alvo=fs[n-1]; }
+  if(!confirm('Ir para a '+alvo+'?')) return;
+  _entrarNaFaz(alvo,CU.n);
+}
+function _mostrarFazTopo(){
+  var hd=document.getElementById('h-data'); if(!hd||!CU) return;
+  var el=document.getElementById('h-faz');
+  if(!el){ el=document.createElement('div'); el.id='h-faz'; el.style.cssText='font-size:12px;color:#1B5E20;font-weight:700;margin-top:2px'; hd.parentNode.insertBefore(el,hd.nextSibling); }
+  var duas=_fazDoUsuario(CU).length>1;
+  el.innerHTML=FAZ_ATIVA+(duas?' · <span style="text-decoration:underline;cursor:pointer" onclick="trocarFazenda()">trocar</span>':'');
+}
+var _entrarOrig=entrar;
+entrar=function(i){ _entrarOrig(i); try{_mostrarFazTopo();}catch(e){} };
+
 // ═══ INIT ═══
 try{carregar();}catch(e){S=JSON.parse(JSON.stringify(DEFAULT));}
-try{initLogin();}catch(e){mostrarFazendas();} // v7.62: login aparece NA HORA com os dados do aparelho (antes ficava em branco até 30 s esperando a planilha)
+try{_aplicarFazAtiva();}catch(e){}
+try{ var _uAuto=''; try{ if(sessionStorage.getItem('gpl_faz_ativa')===FAZ_ATIVA) _uAuto=sessionStorage.getItem('gpl_faz_user')||''; }catch(e){} var _ia=_uAuto?S.US.findIndex(function(u){return u.n===_uAuto;}):-1; if(_ia>=0){ loginUser=_ia; entrar(_ia); } else initLogin(); }catch(e){mostrarFazendas();} // v7.96: volta direto pra fazenda escolhida. v7.62: login aparece NA HORA com os dados do aparelho (antes ficava em branco até 30 s esperando a planilha)
 if(S.cfgGS&&navigator.onLine){carregarNuvem(ok=>{try{var _sf=document.getElementById('step-faz');if(_sf&&_sf.style.display!=='none')initLogin();}catch(e){mostrarFazendas();}try{popAll();}catch(e){}});}
 
 
