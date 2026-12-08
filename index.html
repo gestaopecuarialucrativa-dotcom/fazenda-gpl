@@ -15069,6 +15069,9 @@ function _montarContextoFazenda(){
 
 
 
+
+// v7.98: o "trocar" fazenda some quando o Painel é redesenhado — garante que ele volta sempre
+(function(){ var _rpF=rPan; rPan=function(){ var r=_rpF.apply(this,arguments); try{ _mostrarFazTopo(); }catch(e){} return r; }; setTimeout(function(){ try{ _mostrarFazTopo(); }catch(e){} },1500); })();
 </script>
 <!-- ══ BOTTOM SHEET MAPA ══ -->
 <div class="edit-modal" id="mapa-opcoes-modal" style="align-items:flex-end;padding:0">
