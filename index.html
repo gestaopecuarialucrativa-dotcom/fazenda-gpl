@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 07/12/2026 v7.97</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 08/12/2026 v7.98</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -2028,6 +2028,8 @@ function updDiariaNome(){
   if(!wrap||!hidden){return;}
   wrap.innerHTML='';hidden.value='';
   var dl=getDiaristas(faz);
+  // v7.98: fazenda nova (ex.: Canaã) sem ninguém cadastrado = mostra os diaristas das outras fazendas (os mesmos trabalham nas duas)
+  if(!dl.length){ var _u={}; Object.keys(S.DIARISTAS||{}).forEach(function(f){ if(f!==faz) getDiaristas(f).forEach(function(x){ _u[x]=1; }); }); dl=Object.keys(_u).sort(); }
   dl.forEach(function(nome){
     var btn=document.createElement('button');
     btn.type='button';btn.textContent=nome;
@@ -2035,6 +2037,13 @@ function updDiariaNome(){
     btn.addEventListener('click',function(){_selDiarista(btn,nome);});
     wrap.appendChild(btn);
   });
+  // v7.98: sempre dá pra digitar um nome que não está na lista
+  var outro=document.createElement('button'); outro.type='button'; outro.textContent='+ outro nome';
+  outro.style.cssText='padding:10px 16px;background:#fff;color:#1B5E20;border:1.5px dashed #A5D6A7;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer';
+  outro.addEventListener('click',function(){ var nm=prompt('Nome do colaborador:'); if(!nm||!nm.trim()) return; nm=nm.trim();
+    var b=document.createElement('button'); b.type='button'; b.textContent=nm; b.style.cssText=outro.style.cssText.replace('dashed','solid');
+    b.addEventListener('click',function(){_selDiarista(b,nm);}); wrap.insertBefore(b,outro); _selDiarista(b,nm); });
+  wrap.appendChild(outro);
 }
 function getPragas(){if(!S.PRAGAS)S.PRAGAS=['Assa-peixe','Capim PT','Capim duro','Juquira','Feijão'];return S.PRAGAS;}
 function addPraga(nome){
