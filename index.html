@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 08/12/2026 v7.98</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 08/12/2026 v7.99</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -3124,7 +3124,60 @@ function _bolDados(qual,jForce){
       if(l.gCabDia!=null&&a.gCabDia) l.varCons=(l.gCabDia-a.gCabDia)/a.gCabDia;
       if(l.prevSac>0) l.pctPrev=l.sacos/l.prevSac; if(a.prevSac>0) l.pctPrevAnt=a.sacos/a.prevSac;
       l.sugestao=_bolSugLote(l); }); }catch(eA){} }
-  return {chuva:chuvaB, fazenda:rd.fazenda, janela:j, tot:tot, ant:ant, cabDiaRS:(totCab>0?tot.custo/totCab/j.dias:0), cab:totCab, nLotes:lotes.filter(function(x){return !x.vendido;}).length, sacos:totSac, rolos:totRol, lotes:lotes, estoque:estoque, mudancas:mud, orientacoes:ori, vendas:vendas};
+  return {pragas:(jForce?null:_bolPragas(j)), chuva:chuvaB, fazenda:rd.fazenda, janela:j, tot:tot, ant:ant, cabDiaRS:(totCab>0?tot.custo/totCab/j.dias:0), cab:totCab, nLotes:lotes.filter(function(x){return !x.vendido;}).length, sacos:totSac, rolos:totRol, lotes:lotes, estoque:estoque, mudancas:mud, orientacoes:ori, vendas:vendas};
+}
+// v7.99: CONTROLE DE PRAGAS — diária com praga = aplicação; cada pasto da diária conta 1 aplicação
+function _pragaApls(){
+  var out=[];
+  (S.rD||[]).forEach(function(r){ if(!r||r._apagado||!r.praga) return; var dt=String(r.dt||'').substring(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)) return;
+    var ids=String(r.pasto_ids||'').split(',').map(function(x){return x.trim();}).filter(Boolean);
+    ids.forEach(function(id){ var a=MAPA_AREAS.find(function(x){return x.id===id;}); if(!a) return; out.push({dt:dt, id:id, label:a.label, praga:String(r.praga), n:r.n||''}); }); });
+  return out.sort(function(a,b){ return a.dt<b.dt?-1:a.dt>b.dt?1:0; });
+}
+function _safraIniJul(iso){ var y=+String(iso).substring(0,4), m=+String(iso).substring(5,7); return (m>=7?y:y-1)+'-07-01'; }
+function _bolPragas(j){
+  var all=_pragaApls(), sem=all.filter(function(x){ return x.dt>=j.ini&&x.dt<=j.fimDados; });
+  if(!sem.length) return null;
+  var sIni=_safraIniJul(j.fimDados), saf=all.filter(function(x){ return x.dt>=sIni&&x.dt<=j.fimDados; });
+  var ini=+sIni.substring(0,4), safTxt=String(ini).slice(2)+'/'+String(ini+1).slice(2);
+  // aplicações da semana agrupadas por dia + praga + quem fez
+  var grp={}, ordem=[]; sem.forEach(function(x){ var k=x.dt+'|'+x.praga+'|'+x.n; if(!grp[k]){ grp[k]={dt:x.dt,praga:x.praga,n:x.n,pastos:[]}; ordem.push(k);} if(grp[k].pastos.indexOf(x.label)<0) grp[k].pastos.push(x.label); });
+  // pastos da semana (para o mapa)
+  var pst={}; sem.forEach(function(x){ pst[x.id]=x.label; });
+  // gráfico: aplicações por pasto na safra, separado por praga
+  var porP={}, contPr={}; saf.forEach(function(x){ if(!porP[x.id]) porP[x.id]={id:x.id,label:x.label,tot:0,sem:0,pr:{}}; var o=porP[x.id]; o.tot++; o.pr[x.praga]=(o.pr[x.praga]||0)+1; if(x.dt>=j.ini) o.sem++; contPr[x.praga]=(contPr[x.praga]||0)+1; });
+  var barras=Object.keys(porP).map(function(k){return porP[k];}).sort(function(a,b){ return (b.sem>0)-(a.sem>0)||b.tot-a.tot; }).slice(0,10);
+  var pragas=Object.keys(contPr).sort(function(a,b){return contPr[b]-contPr[a];});
+  // repetiu a mesma praga no mesmo pasto antes de 90 dias
+  var rep=[], visto={};
+  sem.forEach(function(x){ var k=x.id+'|'+x.praga; if(visto[k]) return;
+    var ant=all.filter(function(y){ return y.id===x.id&&y.praga===x.praga&&y.dt<x.dt; }).pop();
+    if(ant){ var d=_diffDias(ant.dt,x.dt); if(d<90){ visto[k]=1; rep.push({label:x.label, praga:x.praga, dias:d}); } } });
+  return {nPastos:Object.keys(pst).length, nApl:sem.length, linhas:ordem.map(function(k){return grp[k];}), pastos:pst, barras:barras, pragas:pragas, safra:safTxt, repetidas:rep};
+}
+function _bolPragasHTML(p,sec,esc,fd){
+  if(!p) return '';
+  var CORES=['#EF9F27','#1D9E75','#7F77DD','#888780','#378ADD','#BA7517','#5DCAA5','#534AB7'], cor={}; p.pragas.forEach(function(x,i){ cor[x]=CORES[i%CORES.length]; });
+  var h=sec('Controle de pragas')+'<div style="font-size:12px;line-height:1.5;color:#222">Nesta semana passamos herbicida em <b>'+p.nPastos+' pasto'+(p.nPastos===1?'':'s')+'</b>. Daqui uns 60 dias eu volto '+(p.nPastos===1?'nele':'neles')+' pra ver se rebrotou.</div>';
+  // mapa com círculo nos pastos aplicados
+  var R=(typeof FAZ_REG!=='undefined'&&FAZ_REG[FAZ_ATIVA])||{}, url=R.mapa||'https://gestaopecuarialucrativa-dotcom.github.io/fazenda-gpl/mapa.jpeg', pins='', usados=[];
+  Object.keys(p.pastos).forEach(function(id){ var a=MAPA_AREAS.find(function(x){return x.id===id;}); if(!a) return; var c=_coordArea(a);
+    var cima=usados.some(function(u){ return Math.abs(u.x-c.x)<14&&Math.abs(u.y-c.y)<9; }); usados.push(c);
+    pins+='<div style="position:absolute;left:'+c.x+'%;top:'+c.y+'%;width:26px;height:26px;margin:-16px 0 0 -16px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 2px #123d1d"></div>'
+      +'<div style="position:absolute;left:'+c.x+'%;top:'+(cima?(c.y-5):(c.y+4.5))+'%;transform:translate(-50%,'+(cima?'-100%':'0')+');background:#fff;color:#123d1d;font-size:9.5px;font-weight:800;padding:1px 5px;border-radius:4px;white-space:nowrap;box-shadow:0 1px 2px rgba(0,0,0,.35)">'+esc(p.pastos[id])+'</div>'; });
+  h+='<div style="position:relative;border-radius:8px;overflow:hidden;margin:8px 0 3px;page-break-inside:avoid"><img src="'+url+'" style="width:100%;display:block;filter:saturate(.35) brightness(1.05)">'+pins+'</div>'
+    +'<div style="font-size:9.5px;color:#7a8a7e;margin-bottom:5px">Círculo = pasto aplicado nesta semana</div>';
+  h+=p.linhas.map(function(g){ return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 0;border-bottom:1px solid #f0f0f0"><span>'+fd(g.dt)+' · '+esc(g.pastos.join(', ').replace(/, ([^,]*)$/,' e $1'))+' · '+esc(g.praga)+'</span><span style="color:#7a8a7e">'+esc(g.n)+'</span></div>'; }).join('');
+  // gráfico por pasto e praga
+  var mx=Math.max.apply(null,p.barras.map(function(b){return b.tot;}).concat([1]));
+  h+='<div style="page-break-inside:avoid"><div style="font-size:11.5px;font-weight:700;margin:12px 0 1px">Aplicações por pasto na safra '+p.safra+'</div><div style="font-size:9.5px;color:#7a8a7e;margin-bottom:4px">desde 1º de julho · cada bloco = 1 aplicação</div>';
+  p.barras.forEach(function(b){ var seg=''; p.pragas.forEach(function(pr){ var q=b.pr[pr]||0; if(!q) return; seg+='<div style="width:'+(q/mx*100)+'%;background:'+cor[pr]+';border-right:2px solid #fff;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div>'; });
+    h+='<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin:4px 0"><b style="width:52px;flex:none">'+esc(b.label)+'</b><div style="flex:1;display:flex;height:13px">'+seg+'</div><span style="flex:none;font-size:10.5px;color:#123d1d;font-weight:800">'+b.tot+(b.sem?' <span style="font-weight:400;color:#7a8a7e">('+b.sem+' nesta semana)</span>':'')+'</span></div>'; });
+  h+='<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:10px;color:#555;margin-top:5px">'+p.pragas.map(function(pr){ return '<span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:'+cor[pr]+';-webkit-print-color-adjust:exact;print-color-adjust:exact"></i>'+esc(pr)+'</span>'; }).join('')+'</div></div>';
+  if(p.repetidas.length) h+='<div style="margin-top:9px;background:#FFF8E1;border-radius:7px;padding:8px 10px;font-size:11px;line-height:1.45;color:#5d4300">'
+    +p.repetidas.map(function(r){ return esc(r.label)+' levou '+esc(r.praga)+' de novo '+r.dias+' dia'+(r.dias===1?'':'s')+' depois da última aplicação.'; }).join('<br>')
+    +' Vou olhar '+(p.repetidas.length===1?'esse pasto':'esses pastos')+' na próxima visita.</div>';
+  return h;
 }
 function _bolSugLote(l){ // v7.97: sugestão por lote (o consultor confere antes de mandar)
   if(l.vendido) return '';
@@ -3252,6 +3305,7 @@ function _bolGerarPDF(){
   c+=sec('Estoque')+'<table style="width:100%;border-collapse:collapse"><tr><th '+th+'>Produto</th><th '+thr+'>Saldo</th><th '+thr+'>Cobre</th><th '+thr+'></th></tr>'
     +d.estoque.map(function(e){ return '<tr><td '+td+'>'+esc(e.nome)+'</td><td '+tdr+'>'+esc(e.saldo)+'</td><td '+tdr+'>'+(e.dias==null?(e.semHist?'<span style="color:#999;font-size:10px">chegou agora</span>':'—'):e.dias+' dia'+(e.dias===1?'':'s'))+'</td><td '+tdr+'>'+(e.comprar?'<b style="color:#E65100">comprar</b>':'<b style="color:#2E7D32">ok</b>')+'</td></tr>'; }).join('')+'</table>';
   if(d.mudancas.length) c+=sec('Movimentação de pasto')+'<div style="font-size:11px;line-height:1.6">'+d.mudancas.map(function(m){return '<b>'+esc(m.lote)+'</b>: '+esc(m.de||'entrada')+' → '+esc(m.para)+' <span style="color:#999">('+fd(m.dt)+')</span>';}).join(' · ')+'</div>';
+  c+=_bolPragasHTML(d.pragas,sec,esc,fd); // v7.99
   if(d.orientacoes.length) c+=sec('Orientações da consultoria em vigor')+'<div style="background:#FFF8E1;border-left:3px solid #F9A825;border-radius:6px;padding:8px 10px;font-size:11.5px;line-height:1.55">'
     +d.orientacoes.map(function(o){return '<b>'+esc(o.lote)+'</b> · '+esc(o.prod)+': '+_fmtN(o.sacos,0)+' saco'+(o.sacos>1?'s':'')+' '+_freqTxt(o.freq).toLowerCase()+' (desde '+fd(o.dt)+(o.vistos.length?', visto por '+esc(o.vistos.join(', ')):'')+')';}).join('<br>')
     +'<div style="font-size:10px;color:#8a6d00;margin-top:3px">Domingo é folga: o sábado leva a quantidade do domingo.</div></div>';
