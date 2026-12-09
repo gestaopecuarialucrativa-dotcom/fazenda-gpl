@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 08/12/2026 v7.99</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 09/12/2026 v7.100</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -3128,32 +3128,37 @@ function _bolDados(qual,jForce){
 }
 // v7.99: CONTROLE DE PRAGAS — diária com praga = aplicação; cada pasto da diária conta 1 aplicação
 function _pragaApls(){
-  var out=[];
-  (S.rD||[]).forEach(function(r){ if(!r||r._apagado||!r.praga) return; var dt=String(r.dt||'').substring(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)) return;
+  // v7.100: a planilha devolve só o NOME do pasto (r.pasto); pasto_ids só existe no aparelho que lançou
+  var porK={}, out=[];
+  (S.rD||[]).forEach(function(r){ if(!r||r._apagado||!String(r.praga||'').trim()) return; var dt=String(r.dt||'').substring(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(dt)) return;
     var ids=String(r.pasto_ids||'').split(',').map(function(x){return x.trim();}).filter(Boolean);
-    ids.forEach(function(id){ var a=MAPA_AREAS.find(function(x){return x.id===id;}); if(!a) return; out.push({dt:dt, id:id, label:a.label, praga:String(r.praga), n:r.n||''}); }); });
+    if(!ids.length) ids=String(r.pasto||'').split(',').map(function(x){ x=x.trim(); if(!x) return ''; var a=MAPA_AREAS.find(function(y){return y.label===x||y.id===x;}); return a?a.id:(_feedNormArea(x)||''); }).filter(Boolean);
+    ids.forEach(function(id){ var a=MAPA_AREAS.find(function(x){return x.id===id;}); if(!a) return; var pr=String(r.praga).trim(), k=dt+'|'+id+'|'+pr;
+      // mesma praga, mesmo pasto, mesmo dia = 1 aplicação (mesmo com 2 diaristas)
+      if(!porK[k]){ porK[k]={dt:dt, id:id, label:a.label, praga:pr, n:''}; out.push(porK[k]); }
+      var nm=String(r.n||'').trim(); if(nm&&(', '+porK[k].n+', ').indexOf(', '+nm+', ')<0) porK[k].n=porK[k].n?porK[k].n+', '+nm:nm; }); });
   return out.sort(function(a,b){ return a.dt<b.dt?-1:a.dt>b.dt?1:0; });
 }
 function _safraIniJul(iso){ var y=+String(iso).substring(0,4), m=+String(iso).substring(5,7); return (m>=7?y:y-1)+'-07-01'; }
 function _bolPragas(j){
-  var all=_pragaApls(), sem=all.filter(function(x){ return x.dt>=j.ini&&x.dt<=j.fimDados; });
+  var dias=_pragaApls(), sem=dias.filter(function(x){ return x.dt>=j.ini&&x.dt<=j.fimDados; });
   if(!sem.length) return null;
-  var sIni=_safraIniJul(j.fimDados), saf=all.filter(function(x){ return x.dt>=sIni&&x.dt<=j.fimDados; });
-  var ini=+sIni.substring(0,4), safTxt=String(ini).slice(2)+'/'+String(ini+1).slice(2);
-  // aplicações da semana agrupadas por dia + praga + quem fez
+  // v7.100: dias seguidos no mesmo pasto e mesma praga (até 7 dias entre um e outro) = 1 APLICAÇÃO (a turma leva mais de um dia)
+  var rod=[], ultR={};
+  dias.forEach(function(x){ var k=x.id+'|'+x.praga, r=ultR[k];
+    if(r&&_diffDias(r.fim,x.dt)<=7){ r.fim=x.dt; } else { r={id:x.id,label:x.label,praga:x.praga,ini:x.dt,fim:x.dt,ant:r||null}; rod.push(r); ultR[k]=r; } });
+  var sIni=_safraIniJul(j.fimDados), ini=+sIni.substring(0,4), safTxt=String(ini).slice(2)+'/'+String(ini+1).slice(2);
+  var naSem=function(r){ return r.fim>=j.ini&&r.ini<=j.fimDados; };
+  // lista da semana: por dia + praga + quem fez
   var grp={}, ordem=[]; sem.forEach(function(x){ var k=x.dt+'|'+x.praga+'|'+x.n; if(!grp[k]){ grp[k]={dt:x.dt,praga:x.praga,n:x.n,pastos:[]}; ordem.push(k);} if(grp[k].pastos.indexOf(x.label)<0) grp[k].pastos.push(x.label); });
-  // pastos da semana (para o mapa)
   var pst={}; sem.forEach(function(x){ pst[x.id]=x.label; });
-  // gráfico: aplicações por pasto na safra, separado por praga
-  var porP={}, contPr={}; saf.forEach(function(x){ if(!porP[x.id]) porP[x.id]={id:x.id,label:x.label,tot:0,sem:0,pr:{}}; var o=porP[x.id]; o.tot++; o.pr[x.praga]=(o.pr[x.praga]||0)+1; if(x.dt>=j.ini) o.sem++; contPr[x.praga]=(contPr[x.praga]||0)+1; });
+  // gráfico: aplicações por pasto na safra (desde 1º de julho), separado por praga
+  var porP={}, contPr={}; rod.forEach(function(r){ if(r.fim<sIni||r.ini>j.fimDados) return; if(!porP[r.id]) porP[r.id]={id:r.id,label:r.label,tot:0,sem:0,pr:{}}; var o=porP[r.id]; o.tot++; o.pr[r.praga]=(o.pr[r.praga]||0)+1; if(naSem(r)) o.sem++; contPr[r.praga]=(contPr[r.praga]||0)+1; });
   var barras=Object.keys(porP).map(function(k){return porP[k];}).sort(function(a,b){ return (b.sem>0)-(a.sem>0)||b.tot-a.tot; }).slice(0,10);
   var pragas=Object.keys(contPr).sort(function(a,b){return contPr[b]-contPr[a];});
-  // repetiu a mesma praga no mesmo pasto antes de 90 dias
-  var rep=[], visto={};
-  sem.forEach(function(x){ var k=x.id+'|'+x.praga; if(visto[k]) return;
-    var ant=all.filter(function(y){ return y.id===x.id&&y.praga===x.praga&&y.dt<x.dt; }).pop();
-    if(ant){ var d=_diffDias(ant.dt,x.dt); if(d<90){ visto[k]=1; rep.push({label:x.label, praga:x.praga, dias:d}); } } });
-  return {nPastos:Object.keys(pst).length, nApl:sem.length, linhas:ordem.map(function(k){return grp[k];}), pastos:pst, barras:barras, pragas:pragas, safra:safTxt, repetidas:rep};
+  // repetiu: aplicação que começou nesta semana menos de 90 dias depois do fim da anterior (mesmo pasto, mesma praga)
+  var rep=[]; rod.forEach(function(r){ if(r.ini<j.ini||r.ini>j.fimDados||!r.ant) return; var d=_diffDias(r.ant.fim,r.ini); if(d<90) rep.push({label:r.label, praga:r.praga, dias:d}); });
+  return {nPastos:Object.keys(pst).length, nApl:rod.filter(naSem).length, linhas:ordem.map(function(k){return grp[k];}), pastos:pst, barras:barras, pragas:pragas, safra:safTxt, repetidas:rep};
 }
 function _bolPragasHTML(p,sec,esc,fd){
   if(!p) return '';
@@ -3170,9 +3175,9 @@ function _bolPragasHTML(p,sec,esc,fd){
   h+=p.linhas.map(function(g){ return '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;padding:4px 0;border-bottom:1px solid #f0f0f0"><span>'+fd(g.dt)+' · '+esc(g.pastos.join(', ').replace(/, ([^,]*)$/,' e $1'))+' · '+esc(g.praga)+'</span><span style="color:#7a8a7e">'+esc(g.n)+'</span></div>'; }).join('');
   // gráfico por pasto e praga
   var mx=Math.max.apply(null,p.barras.map(function(b){return b.tot;}).concat([1]));
-  h+='<div style="page-break-inside:avoid"><div style="font-size:11.5px;font-weight:700;margin:12px 0 1px">Aplicações por pasto na safra '+p.safra+'</div><div style="font-size:9.5px;color:#7a8a7e;margin-bottom:4px">desde 1º de julho · cada bloco = 1 aplicação</div>';
+  h+='<div style="page-break-inside:avoid"><div style="font-size:11.5px;font-weight:700;margin:12px 0 1px">Aplicações por pasto na safra '+p.safra+'</div><div style="font-size:9.5px;color:#7a8a7e;margin-bottom:4px">desde 1º de julho · cada bloco = 1 aplicação (dias seguidos no mesmo pasto contam como 1)</div>';
   p.barras.forEach(function(b){ var seg=''; p.pragas.forEach(function(pr){ var q=b.pr[pr]||0; if(!q) return; seg+='<div style="width:'+(q/mx*100)+'%;background:'+cor[pr]+';border-right:2px solid #fff;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div>'; });
-    h+='<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin:4px 0"><b style="width:52px;flex:none">'+esc(b.label)+'</b><div style="flex:1;display:flex;height:13px">'+seg+'</div><span style="flex:none;font-size:10.5px;color:#123d1d;font-weight:800">'+b.tot+(b.sem?' <span style="font-weight:400;color:#7a8a7e">('+b.sem+' nesta semana)</span>':'')+'</span></div>'; });
+    h+='<div style="display:flex;align-items:center;gap:6px;font-size:11px;margin:4px 0"><b style="width:52px;flex:none">'+esc(b.label)+'</b><div style="flex:1;display:flex;height:13px">'+seg+'</div><span style="flex:none;width:112px;text-align:right;font-size:10.5px;color:#123d1d;font-weight:800">'+b.tot+(b.sem?' <span style="font-weight:400;color:#7a8a7e">('+b.sem+' nesta semana)</span>':'')+'</span></div>'; });
   h+='<div style="display:flex;flex-wrap:wrap;gap:10px;font-size:10px;color:#555;margin-top:5px">'+p.pragas.map(function(pr){ return '<span><i style="display:inline-block;width:9px;height:9px;border-radius:2px;margin-right:4px;vertical-align:-1px;background:'+cor[pr]+';-webkit-print-color-adjust:exact;print-color-adjust:exact"></i>'+esc(pr)+'</span>'; }).join('')+'</div></div>';
   if(p.repetidas.length) h+='<div style="margin-top:9px;background:#FFF8E1;border-radius:7px;padding:8px 10px;font-size:11px;line-height:1.45;color:#5d4300">'
     +p.repetidas.map(function(r){ return esc(r.label)+' levou '+esc(r.praga)+' de novo '+r.dias+' dia'+(r.dias===1?'':'s')+' depois da última aplicação.'; }).join('<br>')
