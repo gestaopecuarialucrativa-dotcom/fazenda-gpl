@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 09/12/2026 v7.100</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 09/12/2026 v7.101</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -6782,6 +6782,7 @@ function _pesagemImportar(lista, data){
 
 // ── Render da página de consulta ──
 function rPesagem(){
+  try{ _pcSync(); }catch(e){}
   var inp=document.getElementById('pes-busca'); if(inp)inp.value='';
   var res=document.getElementById('pes-resultado'); if(res)res.innerHTML='';
   // info de cobertura
@@ -6833,6 +6834,12 @@ function _pesFiltrar(q){
     res.push({brinco:b, lote:ult.lote, peso:ult.peso, data:ult.data||'', obs:''});
     jaTem[b]=true;
   });
+  // v7.101: peso/lote/data mais novos do curral; e brincos que só existem no curral
+  _pcCarregarCopia();
+  if(_PC.ult){
+    res.forEach(function(r){ var u=_PC.ult[r.brinco]; if(u&&u.data>=String(r.data||'').substring(0,10)){ r.peso=u.peso; r.lote=u.lote; r.data=u.data; } });
+    Object.keys(_PC.ult).forEach(function(b){ if(jaTem[b]||b.toLowerCase().indexOf(q)!==0) return; var u=_PC.ult[b]; res.push({brinco:b, lote:u.lote, peso:u.peso, data:u.data, obs:''}); jaTem[b]=true; });
+  }
   res.sort(function(x,y){
     var xe=(x.brinco.toLowerCase()===q), ye=(y.brinco.toLowerCase()===q);
     if(xe&&!ye)return -1; if(ye&&!xe)return 1;
@@ -6841,12 +6848,55 @@ function _pesFiltrar(q){
   return res;
 }
 // Calcula GMD, ganho e veredito de um brinco a partir do histórico por animal.
+// ═══ v7.101: BUSCA DO BRINCO DIRETO DO CURRAL (só leitura) ═══
+// Com internet: pergunta ao sistema do curral a última pesagem de cada animal (e a anterior, pro GMD).
+// Guarda uma cópia no celular; sem internet mostra a cópia com a data/hora dela.
+var _PC={ult:null, ant:{}, em:0, fresco:false, buscando:false, tent:0};
+function _pcKey(){ return 'gpl_pc_busca_'+_pcFaz(); }
+function _pcCarregarCopia(){ if(_PC.ult) return; try{ var c=JSON.parse(localStorage.getItem(_pcKey())||'null'); if(c&&c.ult){ _PC.ult=c.ult; _PC.ant=c.ant||{}; _PC.em=c.em||0; } }catch(e){} }
+function _pcMapa(animais){ var m={}; (animais||[]).forEach(function(a){ var b=String(a.brinco==null?'':a.brinco).trim(), pe=parseFloat(a.peso), d=String(a.data||'').substring(0,10); if(!b||!pe||!/^\d{4}-\d{2}-\d{2}$/.test(d)) return; m[b]={peso:pe, lote:String(a.lote==null?'':a.lote).trim(), data:d}; }); return m; }
+function _pcSync(){
+  _pcCarregarCopia();
+  if(_PC.buscando||!navigator.onLine) return;
+  _PC.buscando=true; _PC.tent=Date.now();
+  var amanha=new Date(Date.now()+86400000), ant=amanha.getFullYear()+'-'+String(amanha.getMonth()+1).padStart(2,'0')+'-'+String(amanha.getDate()).padStart(2,'0');
+  var falhou=function(){ _PC.buscando=false; _pcReRender(); };
+  _pcJsonp({acao:'pesagem_ultimas',fazenda:_pcFaz(),antes:ant},function(r){
+    var ult=_pcMapa(r.animais);
+    if(!Object.keys(ult).length){ falhou(); return; }
+    // pesagem anterior: uma consulta por data de pesagem recente (as 6 mais novas)
+    var ds={}; Object.keys(ult).forEach(function(b){ ds[ult[b].data]=1; });
+    var datas=Object.keys(ds).sort().reverse().slice(0,6), novoAnt={}, falta=datas.length;
+    var fim=function(){ if(--falta>0) return;
+      _PC.ult=ult; _PC.ant=novoAnt; _PC.em=Date.now(); _PC.fresco=true; _PC.buscando=false;
+      try{ localStorage.setItem(_pcKey(),JSON.stringify({ult:ult,ant:novoAnt,em:_PC.em})); }catch(e){}
+      _pcReRender(); };
+    datas.forEach(function(d){ _pcJsonp({acao:'pesagem_ultimas',fazenda:_pcFaz(),antes:d},function(r2){ var m=_pcMapa(r2.animais), so={};
+        Object.keys(ult).forEach(function(b){ if(ult[b].data===d&&m[b]&&m[b].data<d) so[b]=m[b]; }); novoAnt[d]=so; fim(); },function(){ fim(); }); });
+  },falhou);
+}
+function _pcReRender(){ try{ var pg=document.getElementById('pes-busca'); if(!(pg&&pg.value&&pg.value.trim()&&pg.offsetParent!==null)) return;
+  var b=_pesCardBrinco; rPesagemBusca();
+  if(b){ var ix=-1; _pesUlt.forEach(function(a,i){ if(a.brinco===b) ix=i; }); if(ix>=0&&_pesUlt.length>1) pesShowCard(ix); } }catch(e){} }
+var _pesCardBrinco=null;
+window.addEventListener('online',function(){ _PC.fresco=false; _pcSync(); });
+window.addEventListener('offline',function(){ _PC.fresco=false; _pcReRender(); });
+// junta o histórico do app com o que veio do curral (mesma data: vale o do curral)
+function _pcHist(brinco, hist){
+  _pcCarregarCopia();
+  var u=_PC.ult&&_PC.ult[brinco]; if(!u) return hist;
+  var extra=[u], a=(_PC.ant[u.data]||{})[brinco]; if(a) extra.push(a);
+  var porD={}; hist.forEach(function(x){ porD[x.data]=x; }); extra.forEach(function(x){ porD[x.data]={data:x.data,peso:x.peso,lote:x.lote}; });
+  return Object.keys(porD).sort().map(function(d){ return porD[d]; });
+}
+function _pcEmTxt(){ if(!_PC.em) return ''; var d=new Date(_PC.em); return String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0')+' às '+String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0'); }
 function _animalRaioX(brinco){
-  var hist=((S.PESAGEM_BRINCO||{})[brinco]||[]).slice();
+  var hist=_pcHist(brinco,((S.PESAGEM_BRINCO||{})[brinco]||[]).slice());
+  var doCurral=!!(_PC.ult&&_PC.ult[brinco]);
   if(!hist.length) return null;
   hist.sort(function(x,y){return (x.data||'')<(y.data||'')?-1:1;});
   var ult=hist[hist.length-1];
-  var out={brinco:brinco, pesoAtual:ult.peso, dataAtual:ult.data, loteAtual:ult.lote, hist:hist, gmd:null, ganhoTotal:null, dias:null, saltoLotes:0, veredito:'', vcor:'', vsub:''};
+  var out={doCurral:doCurral, brinco:brinco, pesoAtual:ult.peso, dataAtual:ult.data, loteAtual:ult.lote, hist:hist, gmd:null, ganhoTotal:null, dias:null, saltoLotes:0, veredito:'', vcor:'', vsub:''};
   if(hist.length>=2){
     var pen=hist[hist.length-2];
     var d1=new Date(ult.data+'T00:00:00'), d0=new Date(pen.data+'T00:00:00');
@@ -6906,7 +6956,16 @@ function _raioXHTML(rx){
     +'<div><div style="font-size:11px;opacity:.8">LOTE</div><div style="font-size:22px;font-weight:900">'+_nomeLoteEspecial(rx.loteAtual)+'</div></div>'
     +'</div>'
     +'<div style="font-size:11px;opacity:.75;margin-top:6px">última pesagem: '+_dataBR(rx.dataAtual)+'</div>'
+    +((rx.doCurral&&_PC.fresco&&navigator.onLine)?'<div style="display:flex;align-items:center;justify-content:center;gap:5px;font-size:11px;margin-top:8px;padding:5px 8px;border-radius:20px;background:rgba(255,255,255,.14)"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>Direto do curral · agora</div>':'')
     +'</div>';
+  // v7.101: sem internet (ou curral sem responder) → mostra de quando é a cópia
+  if(!(_PC.fresco&&navigator.onLine)&&!_PC.buscando){
+    var _em=_pcEmTxt();
+    h+='<div style="margin-top:10px;background:#FFF8E1;border-radius:10px;padding:9px 11px;font-size:12px;line-height:1.4;color:#5d4300">'
+      +(navigator.onLine?'Não consegui falar com o curral agora. ':'Sem internet agora. ')
+      +(_em?'Mostrando o que veio do curral em <b>'+_em+'</b>. ':'Mostrando o que está guardado no app. ')
+      +'Quando '+(navigator.onLine?'o curral responder':'voltar o sinal')+', atualiza sozinho.</div>';
+  }
   // GMD + ganho
   h+='<div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px">'
     +'<div style="background:#F1F8E9;border-radius:12px;padding:12px;text-align:center"><div style="font-size:11px;color:#666">GMD (recente)</div><div style="font-size:20px;font-weight:900;color:#2E7D32">'+gmdTxt+'<span style="font-size:11px;color:#999"> kg/dia</span></div></div>'
@@ -6940,13 +6999,17 @@ function _raioXHTML(rx){
 }
 function pesShowCard(ix){
   var a=_pesUlt[ix]; if(!a)return;
+  _pesCardBrinco=a.brinco;
   var div=document.getElementById('pes-resultado'); if(!div)return;
   div.innerHTML='<div onclick="rPesagemBusca()" style="font-size:12px;color:#2E7D32;font-weight:700;cursor:pointer;margin-bottom:10px">\u2039 Voltar \u00e0 lista</div>'+_pesCard(a);
 }
 function rPesagemBusca(){
   var q=(document.getElementById('pes-busca')||{}).value||'';
   var div=document.getElementById('pes-resultado'); if(!div)return;
+  _pesCardBrinco=null;
   if(!q.trim()){ div.innerHTML=''; return; }
+  // v7.101: se o curral não respondeu, tenta de novo (no máximo a cada 30 s)
+  if(!_PC.fresco&&navigator.onLine&&!_PC.buscando&&Date.now()-_PC.tent>30000){ try{ _pcSync(); }catch(e){} }
   var achados=_pesFiltrar(q); _pesUlt=achados;
   if(!achados.length){
     div.innerHTML='<div style="text-align:center;padding:24px;color:#C62828;font-size:16px;font-weight:700">Brinco "'+q+'" n\u00e3o encontrado</div>';
