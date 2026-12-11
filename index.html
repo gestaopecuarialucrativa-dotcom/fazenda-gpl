@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 11/12/2026 v7.103</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 11/12/2026 v7.104</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -1841,7 +1841,7 @@ function _prevCalc(j){
   var d=(j&&j.daily)||{}, dias=d.time||[];
   var mem=Object.keys(d).filter(function(k){ return /^precipitation_sum/.test(k); }).map(function(k){ return (d[k]||[]).map(function(v){ return (v==null||v<_PREV_MIN)?0:v; }); });
   if(!dias.length||!mem.length) return null;
-  var por=dias.map(function(dia,i){ return {dia:dia, mm:_prevMediana(mem.map(function(m){ return m[i]||0; }))}; });
+  var por=dias.map(function(dia,i){ var col=mem.map(function(m){ return m[i]||0; }); return {dia:dia, mm:_prevMediana(col), ch:Math.round(col.filter(function(v){ return v>=_PREV_MIN; }).length*100/col.length)}; });
   var tot=mem.map(function(m){ return m.reduce(function(a,b){ return a+(b||0); },0); });
   var a=Math.round(_prevPct(tot,.25)), b=Math.round(_prevPct(tot,.75));
   var faixa=b<_PREV_MIN?'seco':(a<_PREV_MIN?'até '+b+' mm':(a===b?a+' mm':a+' a '+b+' mm'));
@@ -1850,7 +1850,7 @@ function _prevCalc(j){
 }
 function _prevCarregar(forcar){
   var c=_prevCoord(); if(!c||!navigator.onLine||window._prevBusy) return;
-  var cc=_prevCache(); if(!forcar&&cc&&cc.em&&Date.now()-cc.em<3*3600000&&cc.lat===c.lat&&cc.lon===c.lon) return;
+  var cc=_prevCache(); if(!forcar&&cc&&cc.em&&Date.now()-cc.em<3*3600000&&cc.lat===c.lat&&cc.lon===c.lon&&cc.dias&&cc.dias[0]&&cc.dias[0].ch!=null) return;
   window._prevBusy=true;
   var url='https://ensemble-api.open-meteo.com/v1/ensemble?latitude='+c.lat+'&longitude='+c.lon+'&daily=precipitation_sum&models=ecmwf_ifs025&timezone=America%2FFortaleza&forecast_days=7';
   fetch(url,{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){
@@ -1877,16 +1877,28 @@ function _prevCard(){
   el.style.display='block';
 }
 // v7.103: caixa da previsão no BOLETIM (próximos 7 dias, a partir do dia em que gera)
-function _bolPrevHTML(){
+function _bolPrevHTML(){   // v7.104: números da semana em destaque + gráfico da chance de chover em cada dia
   try{
     var p=_prevCache(); if(!_prevCoord()||!p||!p.dias||!p.dias.length) return '';
     var dias=p.dias.filter(function(d){ return d.dia>=TD; }); if(dias.length<3) return '';   // previsão velha demais: não mostra
     var em=new Date(p.em), dd=function(n){ return String(n).padStart(2,'0'); }, br=function(iso){ return iso.substring(8,10)+'/'+iso.substring(5,7); };
-    var faixa=dias.length===p.dias.length?p.faixa:null;   // faixa/chance valem pros 7 dias em que foi feita
-    return '<div style="background:#F1F8E9;border-left:4px solid #2E7D32;padding:8px 10px;font-size:11.5px;line-height:1.5;color:#1B5E20;margin:0 0 12px;page-break-inside:avoid">'
-      +'<b>Previsão pros próximos '+dias.length+' dias ('+br(dias[0].dia)+' a '+br(dias[dias.length-1].dia)+'): '+(faixa||p.faixa)+'</b><br>'
-      +'Chance de passar de 10 mm na semana: '+p.chance+'%<br>'
-      +'<span style="font-size:10px;color:#5b7a5e">Feita em '+dd(em.getDate())+'/'+dd(em.getMonth()+1)+' às '+dd(em.getHours())+':'+dd(em.getMinutes())+' · Open-Meteo · modelo europeu ECMWF</span></div>';
+    var SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'], temCh=dias.every(function(d){ return d.ch!=null; });
+    var kp=function(v,l){ return '<div style="flex:1;background:#F1F8E9;border-radius:8px;padding:8px;text-align:center;-webkit-print-color-adjust:exact;print-color-adjust:exact"><b style="display:block;font-size:18px;color:#1B5E20">'+v+'</b><span style="font-size:9.5px;color:#33691E">'+l+'</span></div>'; };
+    var h='<div style="border:1px solid #dfe8dc;border-left:4px solid #2E7D32;padding:10px 12px;margin:0 0 12px;page-break-inside:avoid">'
+      +'<div style="font-size:11px;font-weight:800;color:#33691E;text-transform:uppercase;letter-spacing:.5px">Previsão de chuva · '+br(dias[0].dia)+' a '+br(dias[dias.length-1].dia)+'</div>'
+      +'<div style="display:flex;gap:8px;margin:8px 0 10px">'+kp(p.faixa,'na semana')+kp(p.chance+'%','chance de passar de 10 mm')+'</div>';
+    if(temCh){
+      h+='<div style="font-size:10px;color:#555;margin-bottom:4px">Chance de chover (3 mm ou mais) em cada dia</div><div style="display:flex;gap:2px">'
+        +dias.map(function(d){ var mm=Math.round(d.mm*10)/10, hb=Math.max(3,Math.round(d.ch/100*80)), cor=d.ch>=50?'#2E7D32':'#81C784';
+          return '<div style="flex:1;text-align:center"><div style="height:100px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end">'
+            +'<div style="font-size:11px;font-weight:800;color:#1B5E20;margin-bottom:2px">'+d.ch+'%</div>'
+            +'<div style="width:22px;height:'+hb+'px;background:'+cor+';border-radius:3px 3px 0 0;-webkit-print-color-adjust:exact;print-color-adjust:exact"></div></div>'
+            +'<div style="border-top:1px solid #cfd8cf;padding-top:3px;font-size:10px;font-weight:700;color:#444">'+SEM[new Date(d.dia+'T12:00:00').getDay()]+'</div>'
+            +'<div style="font-size:9px;color:#888">'+d.dia.substring(8,10)+'</div>'
+            +'<div style="font-size:9px;color:#5b7a5e">'+(mm>=_PREV_MIN?String(mm).replace('.',',')+' mm':'seco')+'</div></div>'; }).join('')+'</div>';
+    }
+    h+='<div style="font-size:9px;color:#7a8a7e;margin-top:6px">Feita em '+dd(em.getDate())+'/'+dd(em.getMonth()+1)+' às '+dd(em.getHours())+':'+dd(em.getMinutes())+' · Open-Meteo · modelo europeu ECMWF · '+(p.rodadas||51)+' rodadas</div></div>';
+    return h;
   }catch(e){ return ''; }
 }
 // v7.103: PREVISTO × CHOVEU — lê a aba 🌦️ Previsão (acao=previsao_ler, Previsao.gs) e compara com o pluviômetro
