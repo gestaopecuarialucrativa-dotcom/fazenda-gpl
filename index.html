@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 09/12/2026 v7.101</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 11/12/2026 v7.102</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -336,6 +336,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div id="alerta-rotacao" style="display:none"></div>
 <div id="mud-desfazer" style="display:none"></div>
 <div id="home-chuva" style="display:none"></div>
+<div id="home-prev" style="display:none"></div>
 <div id="home-mapa-card" style="margin-bottom:12px;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)">
   <div onclick="sp('mapa',true,'home')" style="background:linear-gradient(135deg,#1a5c10,#2d7a1f);padding:8px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent">
     <div style="color:#fff;font-size:13px;font-weight:700">🗺️ Gado no Campo</div><div style="color:rgba(255,255,255,.55);font-size:10px">Toque para abrir mapa ›</div>
@@ -1800,21 +1801,77 @@ function _chuvaCard(){
   var mes=hoje.substring(0,7), ano=hoje.substring(0,4), h=null, sw=0, sm=0, sa=0;
   c.dias.forEach(function(d){ var mm=Number(d.mm)||0;
     if(d.dia===hoje) h=d; if(d.dia>=i7&&d.dia<=hoje) sw+=mm; if(d.dia.substring(0,7)===mes) sm+=mm; if(d.dia.substring(0,4)===ano) sa+=mm; });
-  // hoje: se a aba ainda não fechou o dia, usa a leitura mais recente das 24h só como "até agora" quando for do dia de hoje
-  var mmH=h?(Number(h.mm)||0):0;
+  // v7.102: ÚLTIMAS 24 H — chuvas de hoje + as de ontem depois desta hora (pelos horários da coluna "Chuvas do dia" do Chuva.gs)
   var f=function(n){ return (Math.round(n*10)/10).toLocaleString('pt-BR'); };
-  // v7.86: cada chuva do dia com horário (vem do Code.gs v4.52, coluna "Chuvas do dia": "8-9:2|15-17:6")
-  var evs=[]; try{ if(h&&h.ev) String(h.ev).split('|').forEach(function(x){ var m=x.match(/^(\d+)-(\d+):([\d.,]+)$/); if(m) evs.push({de:+m[1],ate:+m[2],mm:parseFloat(m[3].replace(',','.'))||0}); }); }catch(e){}
-  var tit=mmH>0?('Choveu hoje '+f(mmH)+' mm'+(evs.length>1?' · '+evs.length+' chuvas':'')):'Hoje sem chuva';
-  var sub=(mmH>0&&h.hora&&!evs.length)?('mais forte às '+h.hora):'';
-  var lstEv=evs.length?('<div style="margin-top:8px;background:#fff;border-radius:8px;padding:4px 10px">'+evs.map(function(e,i){ return '<div style="display:flex;justify-content:space-between;padding:4px 0;font-size:13px;color:#0C447C'+(i<evs.length-1?';border-bottom:1px solid #B5D4F4':'')+'"><span>'+e.de+'h às '+e.ate+'h</span><b>'+f(e.mm)+' mm</b></div>'; }).join('')+'</div>'):'';
+  var dOntem=new Date(hoje+'T12:00:00'); dOntem.setDate(dOntem.getDate()-1);
+  var ontem=dOntem.getFullYear()+'-'+('0'+(dOntem.getMonth()+1)).slice(-2)+'-'+('0'+dOntem.getDate()).slice(-2);
+  var hAgora=new Date().getHours(), dO=null; c.dias.forEach(function(d){ if(d.dia===ontem) dO=d; });
+  var evDe=function(d){ var r=[]; try{ if(d&&d.ev) String(d.ev).split('|').forEach(function(x){ var m=x.match(/^(\d+)-(\d+):([\d.,]+)$/); if(m) r.push({dia:d.dia,de:+m[1],ate:+m[2],mm:parseFloat(m[3].replace(',','.'))||0}); }); }catch(e){} return r; };
+  var evs=evDe(dO).filter(function(e){ return e.ate>hAgora&&e.mm>0; });
+  var evH=evDe(h).filter(function(e){ return e.mm>0; });
+  if(evH.length) evs=evs.concat(evH); else if(h&&(Number(h.mm)||0)>0) evs.push({dia:hoje,de:null,ate:null,mm:Number(h.mm)||0,hora:h.hora||''});
+  var mm24=evs.reduce(function(a,e){ return a+e.mm; },0);
+  var dBR=function(iso){ return iso.substring(8,10)+'/'+iso.substring(5,7); };
+  var tit=mm24>0?('Últimas 24 h: '+f(mm24)+' mm'+(evs.length>1?' · '+evs.length+' chuvas':'')):'Sem chuva nas últimas 24 h';
+  var sub='';
+  if(!(mm24>0)){ var ult=null; c.dias.forEach(function(d){ if((Number(d.mm)||0)>0&&d.dia<=hoje&&(!ult||d.dia>ult.dia)) ult=d; }); if(ult) sub='Última chuva: '+dBR(ult.dia)+' · '+f(Number(ult.mm)||0)+' mm'; }
+  var lstEv=evs.length?('<div style="margin-top:8px;background:#fff;border-radius:8px;padding:4px 10px">'+evs.map(function(e,i){ var q=(e.dia===hoje?'Hoje ':'Ontem ')+dBR(e.dia)+(e.de!=null?' · '+e.de+'h às '+e.ate+'h':(e.hora?' · mais forte às '+e.hora:''));
+      return '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px;color:#0C447C'+(i<evs.length-1?';border-bottom:1px solid #B5D4F4':'')+'"><span>'+q+'</span><b style="white-space:nowrap">'+f(e.mm)+' mm</b></div>'; }).join('')+'</div>'):'';
   var lido=c.ultima&&c.ultima.quando?String(c.ultima.quando).substring(11,16):'';
   el.innerHTML='<div style="border:1px solid #85B7EB;background:#E6F1FB;border-radius:12px;padding:10px 12px;margin-bottom:10px">'
-    +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a4 4 0 0 1-.6-7.96A5 5 0 0 1 16 8a3.5 3.5 0 0 1 1 6.85"/><path d="M9 17l-1 3M13 17l-1 3M17 17l-1 3"/></svg>'
-    +'<span style="font-size:15px;font-weight:800;color:#0C447C">'+tit+'</span>'+(sub?'<span style="font-size:12px;color:#185FA5">'+sub+'</span>':'')+'</div>'+lstEv
-    +'<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px;font-size:12px;color:#0C447C">'
-    +'<div>Semana<br><b style="font-size:14px">'+f(sw)+' mm</b></div><div>Mês<br><b style="font-size:14px">'+f(sm)+' mm</b></div><div>Ano<br><b style="font-size:14px">'+f(sa)+' mm</b></div></div>'
+    +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a4 4 0 0 1-.6-7.96A5 5 0 0 1 16 8a3.5 3.5 0 0 1 1 6.85"/>'+(mm24>0?'<path d="M9 18l-1 2M13 18l-1 2"/>':'')+'</svg>'
+    +'<span style="font-size:15px;font-weight:800;color:#0C447C">'+tit+'</span></div>'
+    +(sub?'<div style="font-size:12.5px;color:#185FA5;margin-top:4px">'+sub+'</div>':'')+lstEv
+    +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;font-size:12px;color:#0C447C">'
+    +'<div>24 h<br><b style="font-size:14px">'+f(mm24)+' mm</b></div><div>Semana<br><b style="font-size:14px">'+f(sw)+' mm</b></div><div>Mês<br><b style="font-size:14px">'+f(sm)+' mm</b></div><div>Ano<br><b style="font-size:14px">'+f(sa)+' mm</b></div></div>'
     +'<div style="font-size:11px;color:#185FA5;margin-top:6px">Pluviômetro da sede'+(lido?' · lido às '+lido:'')+'</div></div>';
+  el.style.display='block';
+}
+// ═══ v7.102: PREVISÃO DE CHUVA DA FAZENDA (Open-Meteo, conjunto de 51 rodadas do modelo europeu) ═══
+// Mesma conta do previsao.html: dia < 3 mm = seco; dia = mediana das rodadas; semana = faixa 25%–75% + chance de passar de 10 mm.
+var _PREV_MIN=3;
+function _prevCoord(){ var R=(typeof FAZ_REG!=='undefined'&&FAZ_REG[FAZ_ATIVA])||{}; return (R.lat!=null&&R.lon!=null)?{lat:R.lat,lon:R.lon}:null; }
+function _prevKey(){ return 'gpl_prev_'+((typeof FAZ_REG!=='undefined'&&FAZ_REG[FAZ_ATIVA]&&FAZ_REG[FAZ_ATIVA].sufixo)||''); }
+function _prevCache(){ try{ return JSON.parse(localStorage.getItem(_prevKey())||'null'); }catch(e){ return null; } }
+function _prevMediana(a){ var s=a.slice().sort(function(x,y){return x-y;}), n=s.length; if(!n) return 0; return n%2?s[(n-1)/2]:(s[n/2-1]+s[n/2])/2; }
+function _prevPct(a,p){ var s=a.slice().sort(function(x,y){return x-y;}); if(!s.length) return 0; var i=(s.length-1)*p, lo=Math.floor(i), hi=Math.ceil(i); return s[lo]+(s[hi]-s[lo])*(i-lo); }
+function _prevCalc(j){
+  var d=(j&&j.daily)||{}, dias=d.time||[];
+  var mem=Object.keys(d).filter(function(k){ return /^precipitation_sum/.test(k); }).map(function(k){ return (d[k]||[]).map(function(v){ return (v==null||v<_PREV_MIN)?0:v; }); });
+  if(!dias.length||!mem.length) return null;
+  var por=dias.map(function(dia,i){ return {dia:dia, mm:_prevMediana(mem.map(function(m){ return m[i]||0; }))}; });
+  var tot=mem.map(function(m){ return m.reduce(function(a,b){ return a+(b||0); },0); });
+  var a=Math.round(_prevPct(tot,.25)), b=Math.round(_prevPct(tot,.75));
+  var faixa=b<_PREV_MIN?'seco':(a<_PREV_MIN?'até '+b+' mm':(a===b?a+' mm':a+' a '+b+' mm'));
+  var chance=Math.round(tot.filter(function(x){ return x>=10; }).length*100/tot.length);
+  return {dias:por, faixa:faixa, p25:a, p75:b, chance:chance, rodadas:mem.length};
+}
+function _prevCarregar(forcar){
+  var c=_prevCoord(); if(!c||!navigator.onLine||window._prevBusy) return;
+  var cc=_prevCache(); if(!forcar&&cc&&cc.em&&Date.now()-cc.em<3*3600000&&cc.lat===c.lat&&cc.lon===c.lon) return;
+  window._prevBusy=true;
+  var url='https://ensemble-api.open-meteo.com/v1/ensemble?latitude='+c.lat+'&longitude='+c.lon+'&daily=precipitation_sum&models=ecmwf_ifs025&timezone=America%2FFortaleza&forecast_days=7';
+  fetch(url,{cache:'no-store'}).then(function(r){ if(!r.ok) throw new Error(r.status); return r.json(); }).then(function(j){
+    window._prevBusy=false; var p=_prevCalc(j); if(!p) return;
+    p.em=Date.now(); p.lat=c.lat; p.lon=c.lon; try{ localStorage.setItem(_prevKey(),JSON.stringify(p)); }catch(e){} _prevCard();
+  }).catch(function(){ window._prevBusy=false; });
+}
+function _prevCard(){
+  var el=document.getElementById('home-prev'); if(!el) return;
+  var p=_prevCache(); if(!_prevCoord()||!p||!p.dias||!p.dias.length){ el.style.display='none'; return; }
+  var dias=p.dias.filter(function(d){ return d.dia>=TD; }).slice(0,7); if(!dias.length){ el.style.display='none'; return; }
+  var SEM=['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'], mx=Math.max.apply(null,dias.map(function(d){return d.mm;}).concat([12]));
+  var cols=dias.map(function(d){ var dt=new Date(d.dia+'T12:00:00'), mm=Math.round(d.mm), h=mm?Math.max(6,Math.round(d.mm/mx*34)):3;
+    return '<div><div style="font-size:11px;color:#65766a;font-weight:700">'+(d.dia===TD?'Hoje':SEM[dt.getDay()])+'</div><div style="font-size:10px;color:#9aa79c">'+d.dia.substring(8,10)+'</div>'
+      +'<div style="height:40px;display:flex;align-items:flex-end;justify-content:center"><div style="width:14px;height:'+h+'px;background:'+(mm?'#43A047':'#D7E3D7')+';border-radius:3px 3px 0 0"></div></div>'
+      +'<div style="font-size:12px;font-weight:800;color:'+(mm?'#1B5E20':'#9aa79c')+';margin-top:3px;white-space:nowrap">'+(mm?mm+' mm':'seco')+'</div></div>'; }).join('');
+  var em=new Date(p.em), emTxt=(Date.now()-p.em<20*3600000&&new Date().getDate()===em.getDate())?('atualizado às '+String(em.getHours()).padStart(2,'0')+':'+String(em.getMinutes()).padStart(2,'0')):('previsão de '+String(em.getDate()).padStart(2,'0')+'/'+String(em.getMonth()+1).padStart(2,'0')+' às '+String(em.getHours()).padStart(2,'0')+':'+String(em.getMinutes()).padStart(2,'0'));
+  el.innerHTML='<div style="background:#fff;border:1px solid #e0e7e0;border-left:4px solid #2E7D32;border-radius:0 12px 12px 0;padding:10px 12px;margin-bottom:10px">'
+    +'<div style="display:flex;align-items:center;gap:8px"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a4 4 0 0 1-.6-7.96A5 5 0 0 1 16 8a3.5 3.5 0 0 1 1 6.85"/><path d="M9 18l-1 2M13 18l-1 2M17 16l-1 2"/></svg>'
+    +'<span style="font-size:15px;font-weight:800;color:#1B5E20">Previsão da fazenda · '+dias.length+' dias</span></div>'
+    +'<div style="display:grid;grid-template-columns:repeat('+dias.length+',1fr);gap:4px;margin-top:10px;text-align:center">'+cols+'</div>'
+    +'<div style="margin-top:10px;background:#F1F8E9;border-radius:8px;padding:8px 10px;font-size:13px;color:#1B5E20;line-height:1.45">Semana: <b>'+p.faixa+'</b> · chance de passar de 10 mm: <b>'+p.chance+'%</b></div>'
+    +'<div style="font-size:10.5px;color:#7a8a7e;margin-top:6px">Open-Meteo · modelo europeu ECMWF · mediana de '+p.rodadas+' rodadas · '+emTxt+(navigator.onLine?'':' · sem internet agora')+'</div></div>';
   el.style.display='block';
 }
 function rHomeMapa(){
@@ -1869,6 +1926,7 @@ function rHomeMapa(){
   if(resumo) resumo.textContent = lotesAtivos ? lotesAtivos+' lote(s) · '+totalAnim+' animais' : 'Nenhum lote alocado';
   try{ _mudCardDesfazer(); }catch(e){}
   try{ _chuvaCard(); _chuvaCarregar(); }catch(e){}
+  try{ _prevCard(); _prevCarregar(); }catch(e){}
 
   // Métricas
   var hmAnim = document.getElementById('hm-animais');
@@ -13299,8 +13357,8 @@ function showOk(id){const m=document.getElementById(id);if(!m)return;m.style.dis
 // Cada fazenda tem a SUA planilha e os SEUS dados guardados no aparelho. Nada se mistura.
 // A Estrela continua exatamente como era (sem sufixo). A Canaã usa as chaves do aparelho com "__canaa".
 var FAZ_REG={
-  'Fazenda Estrela':{url:DEFAULT.cfgGS,sufixo:''},
-  'Fazenda Canaã':{url:'https://script.google.com/macros/s/AKfycbw7Vb-H0FObZMGtnO8iP7XNgUViHiv0-_0OeqPxvVJa42ZLKrawhw_5J2YLgP1IqTPIVQ/exec',sufixo:'__canaa',
+  'Fazenda Estrela':{url:DEFAULT.cfgGS,sufixo:'',lat:-6.151746,lon:-48.124207},
+  'Fazenda Canaã':{url:'https://script.google.com/macros/s/AKfycbw7Vb-H0FObZMGtnO8iP7XNgUViHiv0-_0OeqPxvVJa42ZLKrawhw_5J2YLgP1IqTPIVQ/exec',sufixo:'__canaa',lat:-6.151746,lon:-48.124207,
     mapa:'https://gestaopecuarialucrativa-dotcom.github.io/fazenda-gpl/mapa_canaa.jpeg',
     areas:[{id:'PA01',label:'Pasto 1',tipo:'pasto',ha:5.9,x:38.4,y:76.7},{id:'PA02',label:'Pasto 2',tipo:'pasto',ha:4.8,x:66.3,y:66.7},{id:'PA03',label:'Pasto 3',tipo:'pasto',ha:16.3,x:58.5,y:44.8}],
     outros:['Praça','Curral'],papeis:['Consultor','Dono','Vaqueiro']}
