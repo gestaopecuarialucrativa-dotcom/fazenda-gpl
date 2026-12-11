@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 11/12/2026 v7.102</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 11/12/2026 v7.103</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -1765,6 +1765,7 @@ function rChuvaMes(){
     +'<div style="display:grid;grid-template-columns:repeat(7,1fr);gap:3px">'+cal+'</div>'
     +'<div style="font-size:11px;color:#999;margin:6px 0 10px">Azul mais forte = choveu mais'+(lido?' · última leitura '+lido.substring(8,10)+'/'+lido.substring(5,7)+' às '+lido.substring(11,16):'')+'</div>'
     +(lista||'<div style="font-size:13px;color:#888;padding:8px 0">Sem chuva registrada neste mês.</div>')
+    +_prevVsHTML(_chvMes,false)
     +'<button onclick="gerarPDFChuvaMes()" style="width:100%;margin-top:12px;padding:12px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:800;cursor:pointer">PDF do mês</button>'
     +'</div>';
 }
@@ -1789,6 +1790,7 @@ function gerarPDFChuvaMes(){
     +'<div class="ks">'+kp(_chvF(D.tot)+' mm','no mês')+kp(D.n,'dias com chuva')+kp(D.mx?_chvF(Number(D.mx.mm))+' mm':'—',D.mx?'maior · '+_chvBr(D.mx.dia):'maior chuva')+kp(_chvF(D.tAno)+' mm','no ano até o mês')+'</div>'
     +'<table class="cal"><tr><th>Dom</th><th>Seg</th><th>Ter</th><th>Qua</th><th>Qui</th><th>Sex</th><th>Sáb</th></tr>'+cal+'</table>'
     +'<table class="ls"><tr><th>Dia</th><th style="text-align:right">Chuva</th><th>Horário das chuvas</th><th>Intensidade</th></tr>'+lin+'</table>'
+    +_prevVsHTML(_chvMes,true)
     +_pdfRodape()+'</body></html>';
   var w=window.open('','_blank'); if(!w){ alert('O navegador bloqueou a janela do PDF. Libere pop-ups para este site.'); return; }
   w.document.write(html); w.document.close(); setTimeout(function(){ try{w.print();}catch(e){} },600);
@@ -1873,6 +1875,59 @@ function _prevCard(){
     +'<div style="margin-top:10px;background:#F1F8E9;border-radius:8px;padding:8px 10px;font-size:13px;color:#1B5E20;line-height:1.45">Semana: <b>'+p.faixa+'</b> · chance de passar de 10 mm: <b>'+p.chance+'%</b></div>'
     +'<div style="font-size:10.5px;color:#7a8a7e;margin-top:6px">Open-Meteo · modelo europeu ECMWF · mediana de '+p.rodadas+' rodadas · '+emTxt+(navigator.onLine?'':' · sem internet agora')+'</div></div>';
   el.style.display='block';
+}
+// v7.103: caixa da previsão no BOLETIM (próximos 7 dias, a partir do dia em que gera)
+function _bolPrevHTML(){
+  try{
+    var p=_prevCache(); if(!_prevCoord()||!p||!p.dias||!p.dias.length) return '';
+    var dias=p.dias.filter(function(d){ return d.dia>=TD; }); if(dias.length<3) return '';   // previsão velha demais: não mostra
+    var em=new Date(p.em), dd=function(n){ return String(n).padStart(2,'0'); }, br=function(iso){ return iso.substring(8,10)+'/'+iso.substring(5,7); };
+    var faixa=dias.length===p.dias.length?p.faixa:null;   // faixa/chance valem pros 7 dias em que foi feita
+    return '<div style="background:#F1F8E9;border-left:4px solid #2E7D32;padding:8px 10px;font-size:11.5px;line-height:1.5;color:#1B5E20;margin:0 0 12px;page-break-inside:avoid">'
+      +'<b>Previsão pros próximos '+dias.length+' dias ('+br(dias[0].dia)+' a '+br(dias[dias.length-1].dia)+'): '+(faixa||p.faixa)+'</b><br>'
+      +'Chance de passar de 10 mm na semana: '+p.chance+'%<br>'
+      +'<span style="font-size:10px;color:#5b7a5e">Feita em '+dd(em.getDate())+'/'+dd(em.getMonth()+1)+' às '+dd(em.getHours())+':'+dd(em.getMinutes())+' · Open-Meteo · modelo europeu ECMWF</span></div>';
+  }catch(e){ return ''; }
+}
+// v7.103: PREVISTO × CHOVEU — lê a aba 🌦️ Previsão (acao=previsao_ler, Previsao.gs) e compara com o pluviômetro
+function _prevHistKey(){ return 'gpl_prevhist'+((typeof FAZ_REG!=='undefined'&&FAZ_REG[FAZ_ATIVA]&&FAZ_REG[FAZ_ATIVA].sufixo)||''); }
+function _prevHist(){ try{ return JSON.parse(localStorage.getItem(_prevHistKey())||'null'); }catch(e){ return null; } }
+function _prevHistCarregar(){
+  if(!(S.cfgGS&&navigator.onLine)||window._prevHistBusy) return;
+  window._prevHistBusy=true;
+  var faz=CU&&CU.fs&&CU.fs.length?CU.fs[0]:Object.keys(S.FAZ||{})[0]||'';
+  var cb='_pvh_'+Date.now(), sc=document.createElement('script');
+  var fim=function(){ window._prevHistBusy=false; try{delete window[cb];}catch(e){} if(sc.parentNode)sc.parentNode.removeChild(sc); };
+  window[cb]=function(r){ fim(); if(r&&r.ok&&Array.isArray(r.prev)){ try{ localStorage.setItem(_prevHistKey(),JSON.stringify({em:Date.now(),prev:r.prev})); }catch(e){} try{ var rc=document.getElementById('rel-chuva'); if(rc&&rc.style.display!=='none') rChuvaMes(); }catch(e){} } };
+  sc.onerror=fim; sc.src=getFazGasUrl(faz)+'?acao=previsao_ler&callback='+cb+'&t='+Date.now();
+  document.body.appendChild(sc);
+}
+// dia a dia do mês: previsão feita na VÉSPERA × o que o pluviômetro mediu. Abaixo de 3 mm = seco (nos dois lados).
+function _prevVsChuva(mes){
+  var h=_prevHist(), c=_chuvaCache(); if(!h||!h.prev||!c||!c.dias) return null;
+  var porDia={}; h.prev.forEach(function(x){ if(x.dia&&x.dia.substring(0,7)===mes&&x.feita<x.dia&&(!porDia[x.dia]||x.feita>porDia[x.dia].feita)) porDia[x.dia]=x; });  // a mais recente antes do dia = véspera
+  var choveu={}; c.dias.forEach(function(d){ if(d.dia) choveu[d.dia]=Number(d.mm)||0; });
+  var lin=[], ac=0, errSoma=0, errN=0;
+  Object.keys(porDia).sort().forEach(function(dia){
+    if(dia>=TD||!(dia in choveu)) return;   // só dia fechado e com leitura do pluviômetro
+    var pv=porDia[dia].mm, cv=choveu[dia], ok=((pv>=3)===(cv>=3));
+    if(ok) ac++; if(cv>=3){ errSoma+=Math.abs(pv-cv); errN++; }
+    lin.push({dia:dia, prev:pv, choveu:cv, ok:ok});
+  });
+  return {lin:lin, acertos:ac, n:lin.length, errMedio:errN?errSoma/errN:null, temDados:h.prev.length>0};
+}
+function _prevVsHTML(mes, pdf){
+  var R=_prevVsChuva(mes); if(!R) return '';
+  var f=function(n){ return n>=3?_chvF(n)+' mm':'seco'; }, g=function(n){ return _chvF(n)+' mm'; };
+  var h=pdf?'<h3 style="font-size:13px;color:#1B5E20;margin:18px 0 6px;text-transform:uppercase;letter-spacing:.4px">Previsão × pluviômetro</h3>'
+           :'<div style="font-size:11px;font-weight:800;color:#33691E;text-transform:uppercase;letter-spacing:.5px;margin:16px 0 8px">Previsão × pluviômetro</div>';
+  if(!R.n) return h+'<div style="font-size:12px;color:#7a8a7e;line-height:1.5">A comparação aparece a partir do dia seguinte ao que a planilha começou a guardar a previsão (todo dia às 5h).</div>';
+  h+='<div style="background:#F1F8E9;border-radius:8px;padding:8px 10px;font-size:12.5px;color:#1B5E20;line-height:1.5;margin-bottom:8px">Acertou se ia chover ou não em <b>'+R.acertos+' de '+R.n+' dia'+(R.n===1?'':'s')+'</b>.'
+    +(R.errMedio!=null?'<br>Nos dias de chuva, errou em média <b>'+_chvF(R.errMedio)+' mm</b>.':'')+'</div>';
+  h+='<table style="width:100%;border-collapse:collapse;font-size:12px"><tr><th style="text-align:left;color:#1B5E20;border-bottom:1.5px solid #dfe8dc;padding:5px">Dia</th><th style="text-align:right;color:#1B5E20;border-bottom:1.5px solid #dfe8dc;padding:5px">Previu</th><th style="text-align:right;color:#1B5E20;border-bottom:1.5px solid #dfe8dc;padding:5px">Choveu</th><th style="border-bottom:1.5px solid #dfe8dc"></th></tr>'
+    +R.lin.map(function(x){ return '<tr><td style="padding:5px;border-bottom:1px solid #f0f0f0">'+_diaSem(x.dia)+' '+_chvBr(x.dia)+'</td><td style="padding:5px;border-bottom:1px solid #f0f0f0;text-align:right">'+f(x.prev)+'</td><td style="padding:5px;border-bottom:1px solid #f0f0f0;text-align:right">'+g(x.choveu)+'</td><td style="padding:5px;border-bottom:1px solid #f0f0f0;font-weight:800;color:'+(x.ok?'#2E7D32':'#8a6d00')+'">'+(x.ok?'acertou':'errou')+'</td></tr>'; }).join('')+'</table>';
+  h+='<div style="font-size:10px;color:#7a8a7e;margin-top:6px">Previu = previsão feita na véspera às 5h · menos de 3 mm conta como seco · Open-Meteo · modelo europeu ECMWF</div>';
+  return h;
 }
 function rHomeMapa(){
   var cont = document.getElementById('home-mapa-pins');
@@ -3259,6 +3314,7 @@ function _bolComCustoSet(v){ try{ localStorage.setItem('gpl_bol_custo',v?'1':'0'
 function _bolRecadoGet(ini){ return ((S.BOL_RECADOS||{})[ini])||''; }
 function _bolRecadoSet(ini,t){ if(!S.BOL_RECADOS)S.BOL_RECADOS={}; S.BOL_RECADOS[ini]=t; try{salvarLocal();}catch(e){} }
 function rBoletim(){
+  try{ _prevCarregar(); }catch(e){}
   var el=document.getElementById('bol-sem'); if(!el)return;
   if(!(CU&&CU.r==='Consultor')){ el.innerHTML=''; return; }
   var jp=_bolJanela('passada'), ja=_bolJanela('atual'), j=_bolSem==='passada'?jp:ja;
@@ -3345,6 +3401,7 @@ function _bolGerarPDF(){
   c+='<div style="display:flex;gap:8px;margin:12px 0">'+kpi(_fmtN(d.cab,0),'cabeças hoje'+((d.vendas||[]).length?'<br>+'+_fmtN(d.vendas.reduce(function(a,v){return a+v.qtd;},0),0)+' vendidas':''))+kpi(d.nLotes,'lotes')+kpi2(_fmtN(d.sacos,0),'sacos de suplemento',seta(d.tot.sacos,d.ant.sacos))+kpi2(_fmtN(d.rolos,0),'rolos de feno',seta(d.tot.rolos,d.ant.rolos))
     +(d.chuva?'<div style="flex:1;background:#E6F1FB;border-radius:8px;padding:8px 6px;text-align:center"><b style="display:block;font-size:17px;color:#0C447C">'+(d.chuva.mm>0?_fmtN(d.chuva.mm,(Math.round(d.chuva.mm*10)%10)?1:0)+' mm':'0 mm')+'</b><span style="font-size:9.5px;color:#185FA5">chuva na semana</span></div>':'')+'</div>';
   if(d.chuva) c+='<div style="font-size:11px;color:#185FA5;margin:-6px 0 10px">'+(d.chuva.mm>0?('Choveu em '+d.chuva.nDias+' dia'+(d.chuva.nDias===1?'':'s')+' · maior: '+_diaSem(d.chuva.maxDia)+' '+fd(d.chuva.maxDia)+', '+_fmtN(d.chuva.maxMm,(Math.round(d.chuva.maxMm*10)%10)?1:0)+' mm'):'Sem chuva na semana')+' · no mês: '+_fmtN(d.chuva.mes,(Math.round(d.chuva.mes*10)%10)?1:0)+' mm</div>';
+  c+=_bolPrevHTML(); // v7.103: previsão da semana seguinte
   if(d.tot.perdaKg>0) c+='<div style="margin:-4px 0 12px;background:#E3F2FD;border-left:3px solid #1565C0;border-radius:6px;padding:7px 10px;font-size:11.5px"><b>Perda da semana:</b> '+_fmtN(d.tot.perdaKg,0)+' kg de produto molhado/estragado jogado fora'+(comR&&d.tot.perdaRS>0?' (R$ '+_fmtN(d.tot.perdaRS,0)+')':'')+'</div>';
   if(comR&&d.tot.custo>0){ var _ln=function(t){return '<div style="font-size:9.5px;color:#65766a">'+t+'</div>';}, _cd=(d.cab||0)*(j.dias||1);
     var qSem=[]; if(d.tot.kgSup>0) qSem.push(_fmtN(d.tot.kgSup,0)+' kg suplemento'); if(d.tot.kgFeno>0) qSem.push(_fmtN(d.tot.kgFeno,0)+' kg feno');
@@ -8724,7 +8781,7 @@ function relAbrir(k){
   if(k==='dia'){_relDiaOpen=true;mostra('rel-dia');try{rRelatorioDia();}catch(e){console.error(e);}}
   else if(k==='ia'){mostra('ia-perg');try{rIaPerg();}catch(e){}}
   else if(k==='bol'){mostra('bol-sem');try{rBoletim();}catch(e){}}
-  else if(k==='chuva'){mostra('rel-chuva');try{ _chvMes=null; rChuvaMes(); _chuvaCarregar(true); }catch(e){console.error(e);}}   // v7.95: abre sempre no mês atual e busca da planilha na hora
+  else if(k==='chuva'){mostra('rel-chuva');try{ _chvMes=null; rChuvaMes(); _chuvaCarregar(true); _prevHistCarregar(); }catch(e){console.error(e);}}   // v7.95: abre sempre no mês atual e busca da planilha na hora
   else {rRelTab(k);if(k==='compra')try{_tcAba(_tcAbaAt);}catch(e){} if(k==='fazenda')try{rRelFazendaPreview();}catch(e){} if(k==='pagamentos')try{rRelPagamentosPreview();}catch(e){}}
   window.scrollTo(0,0);
 }
