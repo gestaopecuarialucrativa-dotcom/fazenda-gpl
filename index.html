@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 16/12/2026 v7.106</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 16/12/2026 v7.107</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -4371,7 +4371,10 @@ function _diaLancTxt(r){
   return txt;
 }
 function _diaLancLinha(r){ return _diaVerLanc() ? '<div style="font-size:11px;color:#185FA5;margin-top:2px">'+_diaLancTxt(r)+'</div>' : ''; }
+// v7.107: só o Consultor marca como pago ou desfaz
+function _soEuPago(){ if(CU&&CU.r==='Consultor') return true; alert('Só o Rogério marca diária como paga.'); return false; }
 function _diaPagarGrupo(lst){
+  if(!_soEuPago()) return;
   var ids=String(lst).split(',').map(Number).filter(function(i){ return S.rD[i]&&!S.rD[i].pago; });
   if(!ids.length) return;
   if(ids.length>1){ var r0=S.rD[ids[0]], tot=ids.reduce(function(a,i){return a+(S.rD[i].v||0);},0);
@@ -4425,6 +4428,41 @@ function _diaCal(nome, mes){
     +'<div style="display:flex;gap:12px;font-size:11px;color:#777;margin:8px 0"><span><span style="background:#FFF3D6;border:1px solid #F9A825;border-radius:4px;padding:0 5px">10</span> a pagar</span><span><span style="background:#E8F5E9;border-radius:4px;padding:0 5px">10</span> já pago</span></div>'
     +itens+'</div>';
 }
+// ═══ v7.107: DIÁRIAS PAGAS — uma linha por pagamento (pessoa + dia em que foi marcado pago); toca e abre os dias ═══
+var _panSit='ap', _pgAberto={}, _pgChaves=[], _pgQtd=20;
+function _panSitMuda(x){ _panSit=x; _pgQtd=20; rPanLista(); }
+function _panSitBotoes(){
+  var b=function(k,t){ var on=_panSit===k; return '<button onclick="_panSitMuda(\''+k+'\')" style="flex:1;padding:10px 4px;border-radius:9px;font-size:13.5px;font-weight:700;cursor:pointer;border:1px solid '+(on?'#2E7D32':'#ddd')+';background:'+(on?'#2E7D32':'#fff')+';color:'+(on?'#fff':'#666')+'">'+t+'</button>'; };
+  return '<div style="display:flex;gap:6px;margin-bottom:10px">'+b('ap','A pagar')+b('pg','Pagas')+'</div>';
+}
+function _pgAbre(i){ var k=_pgChaves[i]; _pgAberto[k]=!_pgAberto[k]; rPanLista(); }
+function _pgListaHTML(faz){
+  var E=function(x){ return String(x==null?'':x).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/"/g,'&quot;'); };
+  var dia=function(d){ d=String(d).substring(0,10); return _diaSem(d)+' '+d.substring(8,10)+'/'+d.substring(5,7); };
+  var pg=(S.rD||[]).filter(function(r){ return r.tipo==='diaria'&&!r._apagado&&r.pago&&(!faz||r.faz===faz); });
+  if(!pg.length) return '<div style="font-size:13px;color:#777;text-align:center;padding:16px">Nenhuma diária paga.</div>';
+  var G={}; pg.forEach(function(r){ var d=String(r.pago_dt||'').substring(0,10); if(!/^\d{4}-\d{2}-\d{2}$/.test(d)) d=''; var n=_nomeDia(r.n)||'Sem nome', k=d+'|'+_normNome(n);
+    (G[k]=G[k]||{k:k,d:d,n:n,l:[],tot:0,por:{}}).l.push(r); G[k].tot+=Number(r.v)||0; if(r.pago_por) G[k].por[r.pago_por]=1; });
+  var L=Object.keys(G).map(function(k){ return G[k]; });
+  var com=L.filter(function(g){return g.d;}).sort(function(a,b){ return b.d.localeCompare(a.d)||a.n.localeCompare(b.n); }), sem=L.filter(function(g){return !g.d;}).sort(function(a,b){ return a.n.localeCompare(b.n); });
+  _pgChaves=[];
+  var cartao=function(g){
+    var i=_pgChaves.push(g.k)-1, ab=!!_pgAberto[g.k], por=Object.keys(g.por).join(', ');
+    var h='<div style="background:#fff;border:1px solid #e0e0e0;border-radius:12px;margin-bottom:8px;overflow:hidden"><div onclick="_pgAbre('+i+')" style="padding:11px 12px;cursor:pointer">'
+      +'<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:15px;font-weight:800;color:#222">'+E(g.n)+'</span><span style="font-size:15px;font-weight:800;color:#1B5E20;white-space:nowrap">'+_rpR(g.tot)+' '+(ab?'▴':'▾')+'</span></div>'
+      +'<div style="font-size:12.5px;color:#666;margin-top:2px">'+(g.d?'Pago em <b>'+dia(g.d)+'/'+g.d.substring(0,4)+'</b> · ':'')+g.l.length+(g.l.length>1?' diárias':' diária')+(por?' · por '+E(por):'')+'</div></div>';
+    if(ab){ h+='<div style="padding:0 12px 8px"><div style="font-size:12px;color:#777;margin-bottom:2px">Referente a estes dias:</div>'
+      +g.l.slice().sort(function(a,b){ return String(a.dt).localeCompare(String(b.dt)); }).map(function(r){
+        return '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;border-top:1px solid #eee;padding:7px 0"><div style="font-size:12.5px;color:#333"><b>'+dia(r.dt)+'</b> · '+E(r.srv)+'<div style="color:#2E7D32;margin-top:2px">'+_rpR(r.v)+'</div></div>'
+          +(_diaPodeVerLanc()?'<button onclick="desfazerPagoDiaria('+S.rD.indexOf(r)+')" style="flex-shrink:0;border:1.5px solid #a65a00;background:#fff;color:#a65a00;border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;cursor:pointer">desfazer pago</button>':'')+'</div>'; }).join('')+'</div>'; }
+    return h+'</div>'; };
+  var h=com.length?com.slice(0,_pgQtd).map(cartao).join(''):'<div style="font-size:13px;color:#777;text-align:center;padding:12px">Os próximos pagamentos aparecem aqui, com a data.</div>';
+  if(com.length>_pgQtd) h+='<button onclick="_pgQtd+=20;rPanLista()" style="width:100%;padding:11px;background:#fff;border:1px solid #ddd;border-radius:10px;color:#2E7D32;font-weight:700;cursor:pointer;margin-bottom:8px">Ver mais antigos</button>';
+  if(sem.length){ var i=_pgChaves.push('_antigas')-1, ab=!!_pgAberto._antigas, q=sem.reduce(function(a,g){return a+g.l.length;},0);
+    h+='<div onclick="_pgAbre('+i+')" style="background:#f7f9f6;border:1px solid #e0e0e0;border-radius:12px;padding:11px 12px;margin-bottom:8px;cursor:pointer"><div style="display:flex;justify-content:space-between;font-size:13.5px;font-weight:700;color:#444"><span>Pagas sem a data do pagamento</span><span>'+(ab?'▴':'▾')+'</span></div><div style="font-size:12px;color:#777;margin-top:2px">'+q+(q>1?' diárias marcadas':' diária marcada')+' antes de 16/12/2026, quando o app ainda não guardava a data</div></div>'
+      +(ab?sem.map(cartao).join(''):''); }
+  return h;
+}
 function rPanLista(){
   try{
     var tab=typeof panTab!=='undefined'?panTab:'d';
@@ -4442,11 +4480,12 @@ function rPanLista(){
     }
     var pl=document.getElementById('pan-lista');
     if(!pl) return;
+    if(tab==='d'&&_panSit==='pg'){ pl.innerHTML=_panSitBotoes()+_pgListaHTML(faz); return; }
     if(tab==='d'){
       // v7.72: pendente aparece SEMPRE (antes sumia depois de 15 dias e a lista não batia com o total a pagar)
       var rDs=filtrarPan((S.rD||[]).filter(function(r){return r.tipo==='diaria'&&!r._apagado&&!r.pago;}));
       rDs.sort(function(a,b){return (b.dt||'').localeCompare(a.dt||'');});
-      if(!rDs.length){pl.innerHTML='<div style="font-size:12px;color:#aaa;text-align:center;padding:16px">Sem diárias pendentes.</div>';return;}
+      if(!rDs.length){pl.innerHTML=_panSitBotoes()+'<div style="font-size:13px;color:#777;text-align:center;padding:16px">Nenhuma diária a pagar.</div>';return;}
       // v7.76: um cartão por pessoa
       var porP={}; rDs.forEach(function(r){ var k=_nomeDia(r.n)||'?'; (porP[k]=porP[k]||[]).push(r); });
       var pessoas=Object.keys(porP).map(function(k){ var l=porP[k].slice().sort(function(a,b){return String(a.dt).localeCompare(String(b.dt));});
@@ -4467,7 +4506,7 @@ function rPanLista(){
             +'<div style="display:flex;gap:6px;flex-shrink:0">'
             +(_diaPodeVerLanc()?'<button onclick="'+(G.l.length===1?'feedEditarDiaria('+idx+')':'_diaCal(\''+esc+'\')')+'" style="border:1.5px solid #1565C0;background:#fff;color:#1565C0;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">editar</button>':'')
             +(_diaPodeVerLanc()&&G.l.length===1?'<button onclick="feedExcluir(\'rD\','+idx+')" title="excluir" style="border:1.5px solid #888;background:#fff;color:#555;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer">excluir</button>':'')
-            +'<button onclick="_diaPagarGrupo(\''+idx+'\')" style="border:1.5px solid #2E7D32;background:#fff;color:#1B5E20;border-radius:8px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer">pagar</button></div></div>';
+            +(_diaPodeVerLanc()?'<button onclick="_diaPagarGrupo(\''+idx+'\')" style="border:1.5px solid #2E7D32;background:#fff;color:#1B5E20;border-radius:8px;padding:4px 12px;font-size:12px;font-weight:700;cursor:pointer">pagar</button>':'')+'</div></div>';
         }).join('');
         return '<div style="background:#fff;border:1px solid #e0e0e0;border-radius:12px;padding:10px 12px;margin-bottom:8px">'
           +'<div style="display:flex;justify-content:space-between;align-items:baseline"><span style="font-size:15px;font-weight:800;color:#222">'+P.n+'</span><span style="font-size:15px;font-weight:800;color:#1B5E20">R$ '+P.tot+'</span></div>'
@@ -4475,6 +4514,7 @@ function rPanLista(){
           +linhas+'</div>';
       }).join('');
       if(_diaPodeVerLanc()) pl.innerHTML='<div style="text-align:right;margin:-2px 0 6px"><label style="font-size:12px;color:#666;cursor:pointer"><input type="checkbox" '+(_diaVerLanc()?'checked':'')+' onchange="_diaSetVerLanc(this.checked)" style="vertical-align:-2px"> ver quando foi lançado</label></div>'+pl.innerHTML;
+      pl.innerHTML=_panSitBotoes()+pl.innerHTML;
     } else {
       var rCs=filtrarPan((S.rC||[]).filter(function(r){return !r._apagado&&!r.validado;}));
       rCs.sort(function(a,b){return (b.dt||'').localeCompare(a.dt||'');});
@@ -4503,6 +4543,7 @@ function _jaLancouOkEdit(r,nome,dia){
 function _diaRefresh(){ try{ rPan(); }catch(e){} var m=document.getElementById('dia-cal'); if(m&&m.dataset.nome) try{ _diaCal(m.dataset.nome, m.dataset.mes); }catch(e){} }
 // v7.89: desfazer pagamento (volta para "a pagar" no app e na planilha)
 function desfazerPagoDiaria(idx){
+  if(!_soEuPago()) return;
   var r=S.rD[idx]; if(!r||!r.pago) return;
   if(!confirm('Desfazer o pagamento de '+r.n+' em '+String(r.dt).substring(8,10)+'/'+String(r.dt).substring(5,7)+' ('+(r.srv||'')+', R$ '+(r.v||0)+')?\n\nA diária volta para "a pagar".')) return;
   // se o pagamento ainda estava na fila (sem internet), só tira da fila
@@ -4519,6 +4560,7 @@ function desfazerPagoDiaria(idx){
   _diaRefresh();
 }
 function pagarDiaria(idx){
+  if(!_soEuPago()) return;
   var r=S.rD[idx]; if(!r) return;
   r.pago=true;
   r.pago_por=CU?CU.n.split(' ')[0]:'Sistema';
@@ -4528,7 +4570,7 @@ function pagarDiaria(idx){
     // _acao faz a fila (syncAgora) reenviar pelo caminho acao=atualizar_diaria.
     // uid faz o backend recusar duplicado se a mesma confirmacao chegar 2x.
     var payload={_acao:'atualizar_diaria', uid:_uid(), tipo:'atualizar_diaria',
-      dt:r.dt, n:r.n, srv:r.srv||'', v:r.v, st:'Pago', pago_por:r.pago_por, faz:r.faz||''};
+      dt:r.dt, n:r.n, srv:r.srv||'', v:r.v, st:'Pago', pago_por:r.pago_por, pago_dt:r.pago_dt, faz:r.faz||''};
     // 1) coloca SEMPRE na fila primeiro — assim nunca se perde, mesmo se a tela fechar
     S.queue=S.queue||[];
     // v7.43: evita duplicar pela própria diária (não por dia+nome, que bloqueava diárias iguais)
@@ -4791,12 +4833,12 @@ function _diaMudaData(r,x){
   var ant={dt:String(r.dt||'').substring(0,10),n:r.n||'',srv:r.srv||'',v:parseFloat(r.v)||0,faz:r.faz||''};
   var _a=MAPA_AREAS.find(function(a){return a.label===x.pasto;});
   var novo={tipo:'diaria',faz:ant.faz,n:x.n,dt:x.dt,srv:x.srv,v:x.v,av:r.av||'bom',obs:r.obs||'',pasto:x.pasto,pasto_ids:_a?_a.id:'',praga:x.praga,
-    lancadoPor:r.lancadoPor||(CU?CU.n:''),lanc:r.lanc||new Date().toISOString(),status:r.pago?'Pago':'A Pagar',uid:_uid()};
+    lancadoPor:r.lancadoPor||(CU?CU.n:''),lanc:r.lanc||new Date().toISOString(),status:r.pago?'Pago':'A Pagar',pago_dt:r.pago?(r.pago_dt||''):'',pago_por:r.pago?(r.pago_por||''):'',uid:_uid()};
   var cb='_dmd_'+Date.now()+'_'+Math.floor(Math.random()*9999), s=document.createElement('script'), fim=false;
   var limpa=function(){ try{delete window[cb];}catch(e){} if(s.parentNode) s.parentNode.removeChild(s); };
   var falha=function(){ if(fim) return; fim=true; limpa(); alert('⚠️ Não consegui confirmar a data nova na planilha. Abra o app de novo e confira os dias '+br(ant.dt)+' e '+br(x.dt)+' antes de tentar outra vez.'); };
   window[cb]=function(resp){ if(fim) return; var t=typeof resp==='string'?resp:JSON.stringify(resp||''); if(/erro/i.test(t)){ falha(); return; } fim=true; limpa();
-    var c=Object.assign({},novo); delete c.status; delete c.uid; if(r.pago){ c.pago=true; c.pago_por=r.pago_por; c.pago_dt=r.pago_dt; } S.rD.push(c); salvar(); _diaRefresh();
+    var c=Object.assign({},novo); delete c.status; delete c.uid; delete c.pago_dt; delete c.pago_por; if(r.pago){ c.pago=true; c.pago_por=r.pago_por; c.pago_dt=r.pago_dt; } S.rD.push(c); salvar(); _diaRefresh();
     _feedServ(ant.faz,'diaria_del',ant,function(){ r._apagado=true; salvar(); _diaRefresh(); _feedDepois('✅ Data trocada: de '+br(ant.dt)+' para '+br(x.dt)+'.'); },
       'A diária foi gravada em '+br(x.dt)+', mas a de '+br(ant.dt)+' não saiu. Exclua a de '+br(ant.dt)+' para não pagar duas vezes.'); };
   s.onerror=falha; setTimeout(falha,60000);
@@ -14107,13 +14149,14 @@ function renderFCLista(lista, totalGeral, deFmt, ateFmt, faz){
   html+='<div style="font-size:14px;font-weight:700;color:#E65100;margin-bottom:8px">Total selecionado: R$ '+totalSel.toFixed(2).replace('.',',')+'</div>';
   if(!telDono)html+='<div style="font-size:11px;color:#888;margin-bottom:6px">Cadastre o WhatsApp do Dono em Config.</div>';
   html+='<button onclick="gerarPDFFConta()" style="display:flex;align-items:center;justify-content:center;gap:7px;width:100%;padding:11px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-bottom:6px"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>Gerar PDF</button>';
-  html+='<button onclick="marcarFCSelecionadosComoPago()" style="width:100%;padding:11px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-top:6px">✅ Marcar selecionados como pago</button>';
+  if(_diaPodeVerLanc()) html+='<button onclick="marcarFCSelecionadosComoPago()" style="width:100%;padding:11px;background:#1B5E20;color:#fff;border:none;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer;margin-top:6px">✅ Marcar selecionados como pago</button>';
   html+='</div>';
 
   document.getElementById('fc-resultado').innerHTML=html;
 }
 
 function marcarFCSelecionadosComoPago(semConfirmar){
+  if(!_soEuPago()) return;
   // Usa _fcSel (objeto de estado real) em vez de querySelector
   if(!window._fcSel || !Object.keys(window._fcSel).length){
     alert('Calcule o período primeiro.');
@@ -14176,7 +14219,7 @@ function marcarFCSelecionadosComoPago(semConfirmar){
           delete r._pagoAgora;
           r._pgFila=_uid();
           S.queue.push({_acao:'atualizar_diaria', uid:r._pgFila, tipo:'atualizar_diaria',
-            dt:r.dt, n:r.n, srv:r.srv||'', v:r.v, st:'Pago', pago_por:r.pago_por, faz:r.faz||''});
+            dt:r.dt, n:r.n, srv:r.srv||'', v:r.v, st:'Pago', pago_por:r.pago_por, pago_dt:r.pago_dt, faz:r.faz||''});
         }
       });
       salvar();
