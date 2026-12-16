@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 11/12/2026 v7.104</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 16/12/2026 v7.105</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -2138,6 +2138,20 @@ function updEsCo(){const faz=(document.getElementById('es-faz')||{}).value||'';c
 // [cantina legacy removida: sincronizarDadosCantina]
 
 // [cantina legacy removida: _updBtnSyncCt]
+// v7.105: um nome só por pessoa. "merenda", "Merenda" e " MERENDA" contam como a mesma; vale o nome do cadastro, com a 1ª letra maiúscula
+function _nomeDia(n){
+  var s=String(n||'').replace(/\s+/g,' ').trim(); if(!s) return '';
+  var mai=function(x){ x=String(x||'').replace(/\s+/g,' ').trim(); return x.charAt(0).toUpperCase()+x.slice(1); };
+  var alvo=_normNome(s), D=S.DIARISTAS||{}, ach=[];
+  Object.keys(D).forEach(function(f){ (D[f]||[]).forEach(function(x){ x=mai(x); if(_normNome(x)===alvo&&ach.indexOf(x)<0) ach.push(x); }); });
+  return ach.length?ach.sort()[0]:mai(s);
+}
+function _mesmoNome(a,b){ return _normNome(String(a||'').replace(/\s+/g,' '))===_normNome(String(b||'').replace(/\s+/g,' ')); }
+// arruma a lista de diaristas que veio da planilha: tira o nome repetido
+function _arrumaDiaristas(D){
+  var o={}; Object.keys(D||{}).forEach(function(f){ var l=[]; (D[f]||[]).forEach(function(x){ x=String(x||'').replace(/\s+/g,' ').trim(); if(!x) return; x=x.charAt(0).toUpperCase()+x.slice(1);
+    if(!l.some(function(y){ return _mesmoNome(y,x); })) l.push(x); }); o[f]=l; }); return o;
+}
 function _selDiarista(btn,nome){
   var wrap=document.getElementById('d-nome-btns');
   if(wrap)wrap.querySelectorAll('button').forEach(function(b){
@@ -2165,7 +2179,8 @@ function updDiariaNome(){
   // v7.98: sempre dá pra digitar um nome que não está na lista
   var outro=document.createElement('button'); outro.type='button'; outro.textContent='+ outro nome';
   outro.style.cssText='padding:10px 16px;background:#fff;color:#1B5E20;border:1.5px dashed #A5D6A7;border-radius:10px;font-size:14px;font-weight:700;cursor:pointer';
-  outro.addEventListener('click',function(){ var nm=prompt('Nome do colaborador:'); if(!nm||!nm.trim()) return; nm=nm.trim();
+  outro.addEventListener('click',function(){ var nm=prompt('Nome do colaborador:'); if(!nm||!nm.trim()) return; nm=_nomeDia(nm);
+    var _ja=[].slice.call(wrap.querySelectorAll('button')).find(function(b){ return b!==outro&&_mesmoNome(b.textContent,nm); }); if(_ja){ _selDiarista(_ja,_ja.textContent); return; }
     var b=document.createElement('button'); b.type='button'; b.textContent=nm; b.style.cssText=outro.style.cssText.replace('dashed','solid');
     b.addEventListener('click',function(){_selDiarista(b,nm);}); wrap.insertBefore(b,outro); _selDiarista(b,nm); });
   wrap.appendChild(outro);
@@ -2209,7 +2224,7 @@ function _semearDiaristas(faz){
   if(S.DIARISTAS[faz] && S.DIARISTAS[faz].length) return; // já tem cadastro, não semeia
   var vistos={};
   (S.rD||[]).forEach(function(r){
-    if(r.tipo==='diaria'&&r.n&&(!faz||r.faz===faz)&&!r._apagado){ vistos[r.n]=true; }
+    if(r.tipo==='diaria'&&r.n&&(!faz||r.faz===faz)&&!r._apagado){ vistos[_nomeDia(r.n)]=true; }
   });
   var nomes=Object.keys(vistos).sort();
   if(nomes.length){ S.DIARISTAS[faz]=nomes; salvar(); if(S.cfgGS)salvarNuvem(function(){}); }
@@ -2244,8 +2259,9 @@ function addDiarista(faz,nome){
   if(!nome||!nome.trim())return;
   if(!S.DIARISTAS)S.DIARISTAS={};
   if(!S.DIARISTAS[faz])S.DIARISTAS[faz]=[];
-  if(S.DIARISTAS[faz].includes(nome.trim())){alert('Nome já cadastrado.');return;}
-  S.DIARISTAS[faz].push(nome.trim());
+  nome=_nomeDia(nome);
+  if(S.DIARISTAS[faz].some(function(x){return _mesmoNome(x,nome);})){alert(nome+' já está cadastrado.');return;}
+  S.DIARISTAS[faz].push(nome);
   salvar();if(S.cfgGS)salvarNuvem(function(){});
   updDiariaNome();rCfgDiaristas();
 }
@@ -3261,7 +3277,7 @@ function _pragaApls(){
     ids.forEach(function(id){ var a=MAPA_AREAS.find(function(x){return x.id===id;}); if(!a) return; var pr=String(r.praga).trim(), k=dt+'|'+id+'|'+pr;
       // mesma praga, mesmo pasto, mesmo dia = 1 aplicação (mesmo com 2 diaristas)
       if(!porK[k]){ porK[k]={dt:dt, id:id, label:a.label, praga:pr, n:''}; out.push(porK[k]); }
-      var nm=String(r.n||'').trim(); if(nm&&(', '+porK[k].n+', ').indexOf(', '+nm+', ')<0) porK[k].n=porK[k].n?porK[k].n+', '+nm:nm; }); });
+      var nm=_nomeDia(r.n); if(nm&&(', '+porK[k].n+', ').indexOf(', '+nm+', ')<0) porK[k].n=porK[k].n?porK[k].n+', '+nm:nm; }); });
   return out.sort(function(a,b){ return a.dt<b.dt?-1:a.dt>b.dt?1:0; });
 }
 function _safraIniJul(iso){ var y=+String(iso).substring(0,4), m=+String(iso).substring(5,7); return (m>=7?y:y-1)+'-07-01'; }
@@ -3926,7 +3942,7 @@ function rEstFeno(){
 }
 
 
-function envD(){const n=(document.getElementById('d-nome')||{}).value||'';const v=parseFloat((document.getElementById('d-val')||{}).value)||0;const faz=(document.getElementById('d-faz')||{}).value||(CU&&CU.fs&&CU.fs.length===1?CU.fs[0]:getFL()[0]||'');const dt=(document.getElementById('d-data')||{}).value||TD;if(!n||!srvSel){alert('Preencha nome e serviço.');return;}if(!(v>0)){alert('Coloque o valor da diária.');return;}if(!(_dPastos||[]).some(function(p){return p;})){alert('Escolha onde o serviço foi feito.');return;}if(_dUsaPraga&&!_dPraga){alert('Escolha a praga aplicada.');return;}if(!_jaLancouOk('diaria',n,dt))return;if(n&&faz){if(!S.DIARISTAS)S.DIARISTAS={};if(!S.DIARISTAS[faz])S.DIARISTAS[faz]=[];if(!S.DIARISTAS[faz].includes(n))S.DIARISTAS[faz].push(n);}var _pastosSel=(_dPastos||[]).filter(function(p){return p;});
+function envD(){const n=_nomeDia((document.getElementById('d-nome')||{}).value||'');const v=parseFloat((document.getElementById('d-val')||{}).value)||0;const faz=(document.getElementById('d-faz')||{}).value||(CU&&CU.fs&&CU.fs.length===1?CU.fs[0]:getFL()[0]||'');const dt=(document.getElementById('d-data')||{}).value||TD;if(!n||!srvSel){alert('Preencha nome e serviço.');return;}if(!(v>0)){alert('Coloque o valor da diária.');return;}if(!(_dPastos||[]).some(function(p){return p;})){alert('Escolha onde o serviço foi feito.');return;}if(_dUsaPraga&&!_dPraga){alert('Escolha a praga aplicada.');return;}if(!_jaLancouOk('diaria',n,dt))return;if(n&&faz){if(!S.DIARISTAS)S.DIARISTAS={};if(!S.DIARISTAS[faz])S.DIARISTAS[faz]=[];if(!S.DIARISTAS[faz].some(function(x){return _mesmoNome(x,n);}))S.DIARISTAS[faz].push(n);}var _pastosSel=(_dPastos||[]).filter(function(p){return p;});
 var _pastosLabels=_pastosSel.map(_labelLocalDiaria);
 const r={tipo:'diaria',faz,n,dt,srv:srvSel==='Outro'?(document.getElementById('d-out')||{}).value:srvSel,v,av:'bom',obs:(document.getElementById('d-obs')||{}).value,lancadoPor:CU?CU.n:'',lanc:new Date().toISOString(),pasto:_pastosLabels.join(', '),pasto_ids:_pastosSel.join(','),praga:_dPraga||''};S.rD.push(r);// despesa criada pelo Fechar Conta
 enviarDado(r);showOk('ok-d');document.getElementById('d-val').value='';document.getElementById('d-obs').value='';document.querySelectorAll('#d-servs .bopt,.avbtn').forEach(b=>b.classList.remove('sel'));srvSel='';avSel='';_dPastos=[''];_dPraga='';var _dd=document.getElementById('d-dyn');if(_dd)_dd.innerHTML='';setTimeout(()=>{sp('home',false);rUlt();},1600);}
@@ -4350,7 +4366,7 @@ function _diaPagarGrupo(lst){
   ids.forEach(function(i){ pagarDiaria(i); });
 }
 function _diaCal(nome, mes){
-  var lista=(S.rD||[]).filter(function(r){ return r.tipo==='diaria'&&!r._apagado&&String(r.n||'')===String(nome); });
+  var lista=(S.rD||[]).filter(function(r){ return r.tipo==='diaria'&&!r._apagado&&_mesmoNome(r.n,nome); });
   if(!mes){ var pend=lista.filter(function(r){return !r.pago;}).map(function(r){return String(r.dt||'').substring(0,7);}).sort(); mes=pend.length?pend[pend.length-1]:TD.substring(0,7); }
   var doMes=lista.filter(function(r){ return String(r.dt||'').substring(0,7)===mes; }).sort(function(a,b){ return String(a.dt).localeCompare(String(b.dt)); });
   var porDia={}; doMes.forEach(function(r){ var k=parseInt(String(r.dt).substring(8,10),10); (porDia[k]=porDia[k]||[]).push(r); });
@@ -4419,7 +4435,7 @@ function rPanLista(){
       rDs.sort(function(a,b){return (b.dt||'').localeCompare(a.dt||'');});
       if(!rDs.length){pl.innerHTML='<div style="font-size:12px;color:#aaa;text-align:center;padding:16px">Sem diárias pendentes.</div>';return;}
       // v7.76: um cartão por pessoa; dias seguidos com o mesmo serviço numa linha só
-      var porP={}; rDs.forEach(function(r){ var k=String(r.n||'?'); (porP[k]=porP[k]||[]).push(r); });
+      var porP={}; rDs.forEach(function(r){ var k=_nomeDia(r.n)||'?'; (porP[k]=porP[k]||[]).push(r); });
       var pessoas=Object.keys(porP).map(function(k){ var l=porP[k].slice().sort(function(a,b){return String(a.dt).localeCompare(String(b.dt));});
         return {n:k, l:l, tot:l.reduce(function(a,r){return a+(r.v||0);},0)}; }).sort(function(a,b){ return b.tot-a.tot || a.n.localeCompare(b.n); });
       var _fd=function(dt){ return String(dt).substring(8,10)+'/'+String(dt).substring(5,7); };
@@ -4435,7 +4451,8 @@ function rPanLista(){
           var a=G.l[0], z=G.l[G.l.length-1], idx=G.l.map(function(r){return S.rD.indexOf(r);}).join(',');
           var quando=G.l.length>1 ? _diaSem(a.dt)+' '+_fd(a.dt).substring(0,2)+' a '+_diaSem(z.dt)+' '+_fd(z.dt) : _diaSem(a.dt)+' '+_fd(a.dt);
           return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 0;border-top:1px solid #eee">'
-            +'<div style="font-size:12px;color:#333"><b>'+quando+'</b> · '+(a.srv||'')+(G.l.length>1?' · '+G.l.length+' dias':'')+(G.l.length===1?_diaLancLinha(a):'')+'</div>'
+            +'<div style="font-size:12px;color:#333"><b>'+quando+'</b> · '+(a.srv||'')+(G.l.length>1?' · '+G.l.length+' dias':'')
+            +'<div style="font-size:12px;color:#2E7D32;margin-top:2px">'+_rpR(a.v)+(G.l.length>1?' por dia · '+_rpR((a.v||0)*G.l.length):'')+'</div>'+(G.l.length===1?_diaLancLinha(a):'')+'</div>'
             +'<div style="display:flex;gap:6px;flex-shrink:0">'
             +(_diaPodeVerLanc()?'<button onclick="'+(G.l.length===1?'feedEditarDiaria('+idx+')':'_diaCal(\''+esc+'\')')+'" style="border:1.5px solid #1565C0;background:#fff;color:#1565C0;border-radius:8px;padding:4px 10px;font-size:12px;font-weight:700;cursor:pointer">editar</button>':'')
             +(_diaPodeVerLanc()&&G.l.length===1?'<button onclick="feedExcluir(\'rD\','+idx+')" title="excluir" style="border:1.5px solid #888;background:#fff;color:#555;border-radius:8px;padding:4px 8px;font-size:12px;font-weight:700;cursor:pointer">excluir</button>':'')
@@ -4467,7 +4484,7 @@ function rPanLista(){
 
 // v7.89: ao trocar o nome na edição, não deixa ficar 2 diárias da mesma pessoa no mesmo dia
 function _jaLancouOkEdit(r,nome){
-  var ja=(S.rD||[]).some(function(x){ return x!==r&&!x._apagado&&(x.tipo==='diaria'||x.srv)&&String(x.n||'')===String(nome)&&String(x.dt||'').substring(0,10)===String(r.dt||'').substring(0,10); });
+  var ja=(S.rD||[]).some(function(x){ return x!==r&&!x._apagado&&(x.tipo==='diaria'||x.srv)&&_mesmoNome(x.n,nome)&&String(x.dt||'').substring(0,10)===String(r.dt||'').substring(0,10); });
   if(ja){ alert(nome+' já tem diária em '+String(r.dt).substring(8,10)+'/'+String(r.dt).substring(5,7)+'. Não dá para ficar com duas no mesmo dia.'); return false; }
   return true;
 }
@@ -4734,7 +4751,7 @@ function feedEditarDiaria(idx){
     [{id:'n',label:'Colaborador',valor:nOld},{id:'srv',label:'Serviço',tipo:'select',valor:srvOld,opts:servs,meia:true},{id:'v',label:'Valor (R$)',tipo:'number',valor:vOld.toFixed(2).replace('.',','),meia:true},
      {id:'loc',label:'Onde foi feito *',tipo:'select',valor:locOld,opts:locs},{id:'praga',label:'Praga aplicada (obrigatória no herbicida)',tipo:'select',valor:pragaOld,opts:pragOpts}],
     null,
-    function(v){ var nNew=(v.n||'').trim(), vNew=_num(v.v);
+    function(v){ var nNew=_nomeDia(v.n), vNew=_num(v.v);
       if(!nNew){ alert('O nome não pode ficar vazio.'); return false; } if(isNaN(vNew)||!(vNew>0)){ alert('Coloque o valor da diária (maior que zero).'); return false; }
       if(!v.loc){ alert('Escolha onde o serviço foi feito.'); return false; }
       var ehHerb=/aplica|herbic/i.test(v.srv||''); if(ehHerb&&!v.praga){ alert('Escolha a praga aplicada.'); return false; }
@@ -6471,7 +6488,7 @@ function _relDiaDados(per){
   // Diárias no período
   var diarias=[];
   (S.rD||[]).forEach(function(r){ if(r._apagado||r.tipo!=='diaria')return; if(!noPer(r.dt))return;
-    diarias.push({quem:(r.n||r.lancadoPor||''), srv:(r.srv||''), pasto:(r.pasto||''), v:(parseFloat(r.v)||0), dt:(r.dt||'')}); });
+    diarias.push({quem:(_nomeDia(r.n)||r.lancadoPor||''), srv:(r.srv||''), pasto:(r.pasto||''), v:(parseFloat(r.v)||0), dt:(r.dt||'')}); });
   diarias.sort(function(a,b){return (b.dt||'').localeCompare(a.dt||'');});
   // Mudanças de pasto: última por lote (p/ pasto atual + dias) e as do período
   var ultMud={}, mudancas=[];
@@ -8290,7 +8307,7 @@ function _rpR(v){ return 'R$ '+(Math.round((Number(v)||0)*100)/100).toLocaleStri
 function _rpGrupos(P){
   var g={};
   (S.rD||[]).forEach(function(r,idx){ if(r._apagado||!r.dt) return; var dt=String(r.dt).substring(0,10); if((P.de&&dt<P.de)||dt>P.ate) return;
-    var n=String(r.n||'Sem nome').trim(); if(!g[n]) g[n]={nome:n, it:[], tot:0, pago:0, dias:0};
+    var n=_nomeDia(r.n)||'Sem nome'; if(!g[n]) g[n]={nome:n, it:[], tot:0, pago:0, dias:0};
     g[n].it.push({r:r, idx:idx, dt:dt}); g[n].tot+=Number(r.v)||0; if(r.pago) g[n].pago+=Number(r.v)||0; g[n].dias++; });
   return Object.keys(g).map(function(k){ var x=g[k]; x.it.sort(function(a,b){return a.dt.localeCompare(b.dt);}); return x; }).sort(function(a,b){ return b.tot-a.tot; });
 }
@@ -9159,8 +9176,8 @@ function _carregarNuvemReal(cb){
               if(Object.keys(alocRecalc).length>0) S.MAPA_ALOC=alocRecalc;
             }
           }
-          if(cfg.DIARISTAS)S.DIARISTAS=cfg.DIARISTAS;
-          if(cfg.DIARISTAS_INATIVOS)S.DIARISTAS_INATIVOS=cfg.DIARISTAS_INATIVOS;
+          if(cfg.DIARISTAS)S.DIARISTAS=_arrumaDiaristas(cfg.DIARISTAS);
+          if(cfg.DIARISTAS_INATIVOS)S.DIARISTAS_INATIVOS=_arrumaDiaristas(cfg.DIARISTAS_INATIVOS);
           // Só substituir registros se nuvem trouxer dados — nunca apagar com vazio
           if(cfg.rD&&cfg.rD.length>0){
             // v7.90: a PLANILHA manda. Antes o app "lembrava" pago/excluído do aparelho por uma chave
@@ -13076,7 +13093,7 @@ function responderRacao(loteNome, refDt, resposta){
 function _jaLancouOk(tipo,quem,dt){
   dt=String(dt||'').substring(0,10); var b=_lbCons(quem), lista=tipo==='diaria'?(S.rD||[]):(S.rT||[]);
   var ja=lista.filter(function(r){ if(r._apagado||(r.dt||'').substring(0,10)!==dt) return false;
-    if(tipo==='diaria') return (r.tipo==='diaria'||r.srv)&&String(r.n||'')===String(quem);
+    if(tipo==='diaria') return (r.tipo==='diaria'||r.srv)&&_mesmoNome(r.n,quem);
     return r.tipo===tipo&&_lbCons(r.lote||r.co)===b; });
   if(!ja.length) return true;
   var dBR=dt.substring(8,10)+'/'+dt.substring(5,7), o;
@@ -13957,14 +13974,15 @@ function _calcularFechamentoInterno(de, ate, faz){
   });
 
   var pessoas={};
+  var _kP=function(n){ return Object.keys(pessoas).find(function(k){ return _mesmoNome(k,n); })||n; };   // v7.105
   diarias.forEach(function(r){
-    var n=r.n||'?';
+    var n=_nomeDia(r.n)||'?';
     if(!pessoas[n])pessoas[n]={n:n,diarias:[],cantina:[],despesas:[],totalD:0,totalC:0,totalX:0};
     pessoas[n].diarias.push(r);
     pessoas[n].totalD+=r.v||0;
   });
   cantinas.forEach(function(r){
-    var n=r.resp||r.n||'Cantina';
+    var n=_kP(r.resp||r.n||'Cantina');
     if(!pessoas[n])pessoas[n]={n:n,diarias:[],cantina:[],despesas:[],totalD:0,totalC:0,totalX:0};
     pessoas[n].cantina.push(r);
     pessoas[n].totalC+=r.total||0;
@@ -13977,7 +13995,7 @@ function _calcularFechamentoInterno(de, ate, faz){
     return dt>=de && dt<=ate && (!faz||!r.faz||r.faz===faz);
   });
   despesas.forEach(function(r){
-    var n=(r.rec||'').trim()||'Despesas da fazenda';
+    var n=_kP((r.rec||'').trim()||'Despesas da fazenda');
     if(!pessoas[n])pessoas[n]={n:n,diarias:[],cantina:[],despesas:[],totalD:0,totalC:0,totalX:0};
     if(!pessoas[n].despesas)pessoas[n].despesas=[];
     pessoas[n].despesas.push(r);
@@ -14077,7 +14095,7 @@ function marcarFCSelecionadosComoPago(semConfirmar){
   selecionados.forEach(function(nome){
     (S.rD||[]).forEach(function(r){
       if(r._apagado || r.pago) return;
-      if(r.n.toLowerCase() !== nome.toLowerCase()) return;
+      if(!_mesmoNome(r.n,nome)) return;
       if(faz && r.faz !== faz) return;
       if(de  && r.dt < de)  return;
       if(ate && r.dt > ate) return;
@@ -14092,7 +14110,7 @@ function marcarFCSelecionadosComoPago(semConfirmar){
       if(r._apagado || r.st==='pago') return;
       if((r.desc||'').indexOf('Fechamento:')===0) return;
       var rn=(r.rec||'').trim()||'Despesas da fazenda';
-      if(rn.toLowerCase() !== nome.toLowerCase()) return;
+      if(!_mesmoNome(rn,nome)) return;
       var dt=r.venc||r.dt||'';
       if(de  && dt < de)  return;
       if(ate && dt > ate) return;
