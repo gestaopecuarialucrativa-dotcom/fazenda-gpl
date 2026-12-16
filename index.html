@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 16/12/2026 v7.105</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 16/12/2026 v7.106</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -2028,6 +2028,7 @@ var arFaz=document.getElementById('ar-faz');if(arFaz&&arFaz.options.length<=1){a
     var dval=document.getElementById('d-val'); if(dval)dval.value='';
     var dobs=document.getElementById('d-obs'); if(dobs)dobs.value='';
     var dout=document.getElementById('d-out-wrap'); if(dout)dout.style.display='none';
+    var dnm=document.getElementById('d-nome'); if(dnm)dnm.value='';
     try{popAll();}catch(e){}
   },50);if(id==='cantina')setTimeout(function(){try{initCantina();}catch(e){console.error('initCantina',e);}},50);if(id==='relatorio')setTimeout(function(){try{sp_relatorio_init();}catch(e){}},50);if(id==='home')setTimeout(function(){try{rHomeMapa();buildActs();}catch(e){}},100);window.scrollTo(0,0);}
 
@@ -2165,7 +2166,7 @@ function updDiariaNome(){
   var wrap=document.getElementById('d-nome-btns');
   var hidden=document.getElementById('d-nome');
   if(!wrap||!hidden){return;}
-  wrap.innerHTML='';hidden.value='';
+  var _antes=hidden.value; wrap.innerHTML='';hidden.value='';
   var dl=getDiaristas(faz);
   // v7.98: fazenda nova (ex.: Canaã) sem ninguém cadastrado = mostra os diaristas das outras fazendas (os mesmos trabalham nas duas)
   if(!dl.length){ var _u={}; Object.keys(S.DIARISTAS||{}).forEach(function(f){ if(f!==faz) getDiaristas(f).forEach(function(x){ _u[x]=1; }); }); dl=Object.keys(_u).sort(); }
@@ -2184,6 +2185,7 @@ function updDiariaNome(){
     var b=document.createElement('button'); b.type='button'; b.textContent=nm; b.style.cssText=outro.style.cssText.replace('dashed','solid');
     b.addEventListener('click',function(){_selDiarista(b,nm);}); wrap.insertBefore(b,outro); _selDiarista(b,nm); });
   wrap.appendChild(outro);
+  if(_antes) [].slice.call(wrap.querySelectorAll('button')).some(function(b){ if(b!==outro&&_mesmoNome(b.textContent,_antes)){ _selDiarista(b,b.textContent); return true; } });
 }
 function getPragas(){if(!S.PRAGAS)S.PRAGAS=['Assa-peixe','Capim PT','Capim duro','Juquira','Feijão'];return S.PRAGAS;}
 function addPraga(nome){
@@ -2230,19 +2232,27 @@ function _semearDiaristas(faz){
   if(nomes.length){ S.DIARISTAS[faz]=nomes; salvar(); if(S.cfgGS)salvarNuvem(function(){}); }
 }
 function _diaristaInativo(faz,nome){
-  return !!(S.DIARISTAS_INATIVOS&&S.DIARISTAS_INATIVOS[faz]&&S.DIARISTAS_INATIVOS[faz].indexOf(nome)>=0);
+  return !!(S.DIARISTAS_INATIVOS&&S.DIARISTAS_INATIVOS[faz]&&S.DIARISTAS_INATIVOS[faz].some(function(x){return _mesmoNome(x,nome);}));
+}
+// v7.106: cadastro + quem tem diária nessa fazenda nos últimos 60 dias. As diárias vêm da planilha,
+// então o nome que um celular digitou aparece pra todos (antes ficava só no celular de quem digitou)
+function _diaristasComDiarias(faz){
+  var l=(S.DIARISTAS[faz]||[]).slice(), lim=new Date(); lim.setDate(lim.getDate()-60); var L=lim.toISOString().substring(0,10);
+  (S.rD||[]).forEach(function(r){ if(!r||r.tipo!=='diaria'||r._apagado||!r.n||(faz&&r.faz!==faz)||String(r.dt||'').substring(0,10)<L) return;
+    var n=_nomeDia(r.n); if(!l.some(function(x){return _mesmoNome(x,n);})&&!_diaristaInativo(faz,n)) l.push(n); });
+  return l;
 }
 function getDiaristas(faz){
   // usado no LANÇAMENTO — só ATIVOS
   if(!S.DIARISTAS)S.DIARISTAS={};
   _semearDiaristas(faz);
-  return (S.DIARISTAS[faz]||[]).slice().filter(function(n){return !_diaristaInativo(faz,n);}).sort();
+  return _diaristasComDiarias(faz).filter(function(n){return !_diaristaInativo(faz,n);}).sort();
 }
 function getDiaristasTodos(faz){
   // usado no CONFIG — todos (ativos e inativos)
   if(!S.DIARISTAS)S.DIARISTAS={};
   _semearDiaristas(faz);
-  return (S.DIARISTAS[faz]||[]).slice().sort();
+  return _diaristasComDiarias(faz).sort();
 }
 function toggleDiaristaAtivo(faz,nome){
   if(!S.DIARISTAS_INATIVOS)S.DIARISTAS_INATIVOS={};
@@ -2262,13 +2272,16 @@ function addDiarista(faz,nome){
   nome=_nomeDia(nome);
   if(S.DIARISTAS[faz].some(function(x){return _mesmoNome(x,nome);})){alert(nome+' já está cadastrado.');return;}
   S.DIARISTAS[faz].push(nome);
+  if(S.DIARISTAS_INATIVOS&&S.DIARISTAS_INATIVOS[faz]) S.DIARISTAS_INATIVOS[faz]=S.DIARISTAS_INATIVOS[faz].filter(function(x){return !_mesmoNome(x,nome);});
   salvar();if(S.cfgGS)salvarNuvem(function(){});
   updDiariaNome();rCfgDiaristas();
 }
 function remDiarista(faz,nome){
-  if(!S.DIARISTAS||!S.DIARISTAS[faz])return;
+  if(!S.DIARISTAS)S.DIARISTAS={};
   if(!confirm('Remover "'+nome+'" da lista?'))return;
-  S.DIARISTAS[faz]=S.DIARISTAS[faz].filter(function(n){return n!==nome;});
+  S.DIARISTAS[faz]=(S.DIARISTAS[faz]||[]).filter(function(n){return !_mesmoNome(n,nome);});
+  if(!S.DIARISTAS_INATIVOS)S.DIARISTAS_INATIVOS={};   // v7.106: senão voltava pelas diárias já lançadas
+  if(!_diaristaInativo(faz,nome)) (S.DIARISTAS_INATIVOS[faz]=S.DIARISTAS_INATIVOS[faz]||[]).push(nome);
   salvar();if(S.cfgGS)salvarNuvem(function(){});
   updDiariaNome();rCfgDiaristas();
 }
@@ -4434,7 +4447,7 @@ function rPanLista(){
       var rDs=filtrarPan((S.rD||[]).filter(function(r){return r.tipo==='diaria'&&!r._apagado&&!r.pago;}));
       rDs.sort(function(a,b){return (b.dt||'').localeCompare(a.dt||'');});
       if(!rDs.length){pl.innerHTML='<div style="font-size:12px;color:#aaa;text-align:center;padding:16px">Sem diárias pendentes.</div>';return;}
-      // v7.76: um cartão por pessoa; dias seguidos com o mesmo serviço numa linha só
+      // v7.76: um cartão por pessoa
       var porP={}; rDs.forEach(function(r){ var k=_nomeDia(r.n)||'?'; (porP[k]=porP[k]||[]).push(r); });
       var pessoas=Object.keys(porP).map(function(k){ var l=porP[k].slice().sort(function(a,b){return String(a.dt).localeCompare(String(b.dt));});
         return {n:k, l:l, tot:l.reduce(function(a,r){return a+(r.v||0);},0)}; }).sort(function(a,b){ return b.tot-a.tot || a.n.localeCompare(b.n); });
@@ -4442,9 +4455,7 @@ function rPanLista(){
       pl.innerHTML=pessoas.map(function(P){
         var grupos=[], g=null;
         P.l.forEach(function(r){
-          var dAnt=g?new Date(String(g.l[g.l.length-1].dt).substring(0,10)+'T12:00:00'):null, dEst=new Date(String(r.dt).substring(0,10)+'T12:00:00');
-          var seguido=g&&!_diaVerLanc()&&String(g.l[0].srv||'')===String(r.srv||'')&&(g.l[0].v||0)===(r.v||0)&&Math.round((dEst-dAnt)/864e5)===1;
-          if(seguido) g.l.push(r); else { g={l:[r]}; grupos.push(g); }
+          g={l:[r]}; grupos.push(g);   // v7.106: cada dia na sua linha, com os botões dele (juntar dias seguidos fazia editar o dia errado)
         });
         var esc=String(P.n).replace(/'/g,"\\'");
         var linhas=grupos.map(function(G){
@@ -4483,9 +4494,10 @@ function rPanLista(){
 
 
 // v7.89: ao trocar o nome na edição, não deixa ficar 2 diárias da mesma pessoa no mesmo dia
-function _jaLancouOkEdit(r,nome){
-  var ja=(S.rD||[]).some(function(x){ return x!==r&&!x._apagado&&(x.tipo==='diaria'||x.srv)&&_mesmoNome(x.n,nome)&&String(x.dt||'').substring(0,10)===String(r.dt||'').substring(0,10); });
-  if(ja){ alert(nome+' já tem diária em '+String(r.dt).substring(8,10)+'/'+String(r.dt).substring(5,7)+'. Não dá para ficar com duas no mesmo dia.'); return false; }
+function _jaLancouOkEdit(r,nome,dia){
+  dia=String(dia||r.dt||'').substring(0,10);
+  var ja=(S.rD||[]).some(function(x){ return x!==r&&!x._apagado&&(x.tipo==='diaria'||x.srv)&&_mesmoNome(x.n,nome)&&String(x.dt||'').substring(0,10)===dia; });
+  if(ja){ alert(nome+' já tem diária em '+dia.substring(8,10)+'/'+dia.substring(5,7)+'. Não dá para ficar com duas no mesmo dia.'); return false; }
   return true;
 }
 function _diaRefresh(){ try{ rPan(); }catch(e){} var m=document.getElementById('dia-cal'); if(m&&m.dataset.nome) try{ _diaCal(m.dataset.nome, m.dataset.mes); }catch(e){} }
@@ -4748,7 +4760,7 @@ function feedEditarDiaria(idx){
   if(pragaOld&&pragas.indexOf(pragaOld)<0) pragas.push(pragaOld);
   var pragOpts=[{v:'',t:'— (não é herbicida) —'}].concat(pragas.map(function(x){return {v:x,t:x};}));
   _feedModal('Editar diária', (r.dt||'').split('-').reverse().join('/')+(r.pago?' · já paga':' · a pagar'),
-    [{id:'n',label:'Colaborador',valor:nOld},{id:'srv',label:'Serviço',tipo:'select',valor:srvOld,opts:servs,meia:true},{id:'v',label:'Valor (R$)',tipo:'number',valor:vOld.toFixed(2).replace('.',','),meia:true},
+    [{id:'dt',label:'Data',tipo:'date',valor:String(r.dt||'').substring(0,10),meia:true},{id:'n',label:'Colaborador',valor:nOld,meia:true},{id:'srv',label:'Serviço',tipo:'select',valor:srvOld,opts:servs,meia:true},{id:'v',label:'Valor (R$)',tipo:'number',valor:vOld.toFixed(2).replace('.',','),meia:true},
      {id:'loc',label:'Onde foi feito *',tipo:'select',valor:locOld,opts:locs},{id:'praga',label:'Praga aplicada (obrigatória no herbicida)',tipo:'select',valor:pragaOld,opts:pragOpts}],
     null,
     function(v){ var nNew=_nomeDia(v.n), vNew=_num(v.v);
@@ -4756,6 +4768,14 @@ function feedEditarDiaria(idx){
       if(!v.loc){ alert('Escolha onde o serviço foi feito.'); return false; }
       var ehHerb=/aplica|herbic/i.test(v.srv||''); if(ehHerb&&!v.praga){ alert('Escolha a praga aplicada.'); return false; }
       var pragaNew=ehHerb?v.praga:(v.praga||'');
+      var dtOld=String(r.dt||'').substring(0,10), dtNew=String(v.dt||'');
+      if(!/^\d{4}-\d{2}-\d{2}$/.test(dtNew)){ alert('Coloque a data.'); return false; }
+      if(dtNew!==dtOld){
+        var _h=new Date(), _hj=_h.getFullYear()+'-'+('0'+(_h.getMonth()+1)).slice(-2)+'-'+('0'+_h.getDate()).slice(-2);
+        if(dtNew>_hj){ alert('Essa data ainda não chegou.'); return false; }
+        if(!_jaLancouOkEdit(r,nNew,dtNew)) return false;
+        _diaMudaData(r,{dt:dtNew,n:nNew,srv:v.srv,v:vNew,pasto:v.loc,praga:pragaNew}); return;
+      }
       if(nNew===nOld && v.srv===srvOld && Math.abs(vNew-vOld)<0.01 && v.loc===locOld && pragaNew===pragaOld) return;
       if(nNew!==nOld && !_jaLancouOkEdit(r,nNew)) return false;
       _feedServ(r.faz,'editar_diaria',{dt:r.dt,n:r.n,n_old:nOld,n_new:nNew,srv_old:srvOld,v_old:vOld,srv_new:v.srv,v_new:vNew,pasto_new:v.loc,praga_new:pragaNew,faz:r.faz||''},function(){
@@ -4763,6 +4783,25 @@ function feedEditarDiaria(idx){
         salvar(); _diaRefresh(); _feedDepois('✅ Diária editada na planilha.');
       },'Não encontrei essa diária na planilha para editar — nada foi alterado. Pode ser duplicada ou ainda não sincronizada.');
     });
+}
+// v7.106: trocar a data. A planilha não muda data no lugar: grava a diária na data nova e SÓ DEPOIS de confirmado tira a antiga.
+// Se a primeira parte falhar, nada muda.
+function _diaMudaData(r,x){
+  var br=function(d){ return String(d).substring(8,10)+'/'+String(d).substring(5,7); };
+  var ant={dt:String(r.dt||'').substring(0,10),n:r.n||'',srv:r.srv||'',v:parseFloat(r.v)||0,faz:r.faz||''};
+  var _a=MAPA_AREAS.find(function(a){return a.label===x.pasto;});
+  var novo={tipo:'diaria',faz:ant.faz,n:x.n,dt:x.dt,srv:x.srv,v:x.v,av:r.av||'bom',obs:r.obs||'',pasto:x.pasto,pasto_ids:_a?_a.id:'',praga:x.praga,
+    lancadoPor:r.lancadoPor||(CU?CU.n:''),lanc:r.lanc||new Date().toISOString(),status:r.pago?'Pago':'A Pagar',uid:_uid()};
+  var cb='_dmd_'+Date.now()+'_'+Math.floor(Math.random()*9999), s=document.createElement('script'), fim=false;
+  var limpa=function(){ try{delete window[cb];}catch(e){} if(s.parentNode) s.parentNode.removeChild(s); };
+  var falha=function(){ if(fim) return; fim=true; limpa(); alert('⚠️ Não consegui confirmar a data nova na planilha. Abra o app de novo e confira os dias '+br(ant.dt)+' e '+br(x.dt)+' antes de tentar outra vez.'); };
+  window[cb]=function(resp){ if(fim) return; var t=typeof resp==='string'?resp:JSON.stringify(resp||''); if(/erro/i.test(t)){ falha(); return; } fim=true; limpa();
+    var c=Object.assign({},novo); delete c.status; delete c.uid; if(r.pago){ c.pago=true; c.pago_por=r.pago_por; c.pago_dt=r.pago_dt; } S.rD.push(c); salvar(); _diaRefresh();
+    _feedServ(ant.faz,'diaria_del',ant,function(){ r._apagado=true; salvar(); _diaRefresh(); _feedDepois('✅ Data trocada: de '+br(ant.dt)+' para '+br(x.dt)+'.'); },
+      'A diária foi gravada em '+br(x.dt)+', mas a de '+br(ant.dt)+' não saiu. Exclua a de '+br(ant.dt)+' para não pagar duas vezes.'); };
+  s.onerror=falha; setTimeout(falha,60000);
+  s.src=getFazGasUrl(ant.faz)+'?data='+encodeURIComponent(JSON.stringify(novo))+'&callback='+cb+'&t='+Date.now();
+  document.body.appendChild(s);
 }
 // FENO — aba 🌾 Tratos Feno (pelo UID) + recalcula saldo
 function feedEditarFeno(idx){
@@ -8913,7 +8952,7 @@ function salvarNuvem(cb){
   // cfgBase SEM MAPA_COORDS (evita URL grande demais)
   var cfgBase={FAZ:S.FAZ,US:S.US,EST:S.EST,SERVS:S.SERVS,PRAGAS:S.PRAGAS,PR:S.PR,
     LOTES:S.LOTES,LOTES_VENDIDOS:S.LOTES_VENDIDOS||[],AREAS:S.AREAS||{},MAPA_ALOC:S.MAPA_ALOC||{},OUTROS_LOCAIS:S.OUTROS_LOCAIS||['Sede','Corredor'],
-    DIARISTAS:S.DIARISTAS,cfgGS:S.cfgGS,cfgGHT:S.cfgGHT||'',
+    DIARISTAS:S.DIARISTAS,DIARISTAS_INATIVOS:S.DIARISTAS_INATIVOS||{},cfgGS:S.cfgGS,cfgGHT:S.cfgGHT||'',
     NOTAS:S.NOTAS||{},PIX_D:S.PIX_D||{},PROD_GEN:S.PROD_GEN||{}};
   var cfgReg={rD:(S.rD||[]).filter(function(r){return !r._apagado;}),rT:(S.rT||[]).filter(function(r){return !r._apagado;}),rC:(S.rC||[]).filter(function(r){return !r._apagado;}),rE:(S.rE||[]).filter(function(r){return !r._apagado;}),
     rDesp:S.rDesp,mEst:S.mEst,queue:S.queue||[]};
@@ -8928,6 +8967,7 @@ function salvarNuvem(cb){
     var fc=Object.assign({},cfgBase);
     fc.FAZ={};fc.FAZ[faz]=S.FAZ[faz];
     fc.DIARISTAS={};fc.DIARISTAS[faz]=(S.DIARISTAS||{})[faz]||[];
+    fc.DIARISTAS_INATIVOS={};fc.DIARISTAS_INATIVOS[faz]=(S.DIARISTAS_INATIVOS||{})[faz]||[];
     fc.LOTES=(S.LOTES||[]).filter(function(l){return l.faz===faz;});
     fc.rD=(S.rD||[]).filter(function(r){return !r._apagado&&r.faz===faz;});
     fc.rT=(S.rT||[]).filter(function(r){return !r._apagado&&r.faz===faz;});
