@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 16/12/2026 v7.107</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 19/12/2026 v7.108</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -2323,6 +2323,7 @@ function sSrv(el,v){document.querySelectorAll('#d-servs .bopt').forEach(b=>b.cla
 var _dPastos=[''];   // pastos selecionados (Roçar/Aplicação)
 var _dPraga='';      // praga selecionada (Aplicação)
 var _dUsaPraga=false; // v7.88: serviço de herbicida exige praga
+var _dRocHerb=null;   // v7.108: na Roçagem pergunta se aplicou herbicida (null = não respondeu)
 // v7.88: locais fora do mapa (sem pasto) — sempre por lista, nunca digitado
 // v7.92: lista editável em Configurações → Lançamentos (S.OUTROS_LOCAIS, vai no CONFIG da planilha)
 function _dOutros(){ var l=(S.OUTROS_LOCAIS&&S.OUTROS_LOCAIS.length)?S.OUTROS_LOCAIS:['Sede','Corredor']; return l.map(function(t){ return {id:String(t).toUpperCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^A-Z0-9]+/g,'_'), label:t}; }); }
@@ -2348,12 +2349,20 @@ function _optsPastoHTML(sel){
 }
 function _montaCamposServico(v){
   var dyn=document.getElementById('d-dyn'); if(!dyn)return;
-  _dPastos=['']; _dPraga='';
+  _dPastos=['']; _dPraga=''; _dRocHerb=null;
   var vl=(v||'').toLowerCase();
   var usaPasto=!!v;   // v7.88: local é obrigatório em TODO serviço
+  var ehRoc=(vl==='roçagem');   // v7.108: Roçagem pergunta "Aplicou herbicida junto?"
   var usaPraga=(vl.indexOf('aplica')>=0||vl.indexOf('herbic')>=0);
   _dUsaPraga=usaPraga;
   var html='';
+  if(ehRoc){
+    html+='<div class="fg" style="border:2px dashed #E8AA1E;border-radius:12px;padding:10px;background:#FFFBEF"><div class="lbl" style="margin-top:0">Aplicou herbicida junto? *</div>'
+      +'<div style="display:flex;gap:8px"><button type="button" id="d-roc-sim" onclick="_dRocResp(true)" style="flex:1;padding:12px;border-radius:12px;border:1.5px solid #FFCC80;background:#fff;color:#E65100;font-weight:700;font-size:14px;cursor:pointer">Sim</button>'
+      +'<button type="button" id="d-roc-nao" onclick="_dRocResp(false)" style="flex:1;padding:12px;border-radius:12px;border:1.5px solid #FFCC80;background:#fff;color:#E65100;font-weight:700;font-size:14px;cursor:pointer">Não, só roçagem</button></div>'
+      +'<div id="d-roc-praga" style="display:none"><div class="lbl">Qual praga? *</div><div id="d-pragas" style="display:flex;flex-wrap:wrap;gap:6px"></div></div></div>';
+    setTimeout(function(){ _dPintaPragas(); },0);
+  }
   if(usaPraga){
     var pragas=((S.PRAGAS&&S.PRAGAS.length)?S.PRAGAS:['Assa-peixe','Capim PT','Capim duro','Juquira','Feijão']).slice();
     ['Capim PT','Toco','Palmeira'].forEach(function(x){ if(!pragas.some(function(p){return String(p).toLowerCase()===x.toLowerCase();})) pragas.push(x); });
@@ -2378,6 +2387,23 @@ function _montaCamposServico(v){
   }
   dyn.innerHTML=html;
   if(usaPasto)setTimeout(_renderPastosDiaria,0);
+}
+/* v7.108: botões da praga (os mesmos do herbicida) */
+function _dPintaPragas(){
+  var pw=document.getElementById('d-pragas'); if(!pw)return; pw.innerHTML='';
+  var pragas=((S.PRAGAS&&S.PRAGAS.length)?S.PRAGAS:['Assa-peixe','Capim PT','Capim duro','Juquira','Feijão']).slice();
+  ['Capim PT','Toco','Palmeira'].forEach(function(x){ if(!pragas.some(function(p){return String(p).toLowerCase()===x.toLowerCase();})) pragas.push(x); });
+  pragas.forEach(function(pg){ var b=document.createElement('button'); b.type='button'; b.textContent=pg;
+    b.style.cssText='padding:9px 15px;background:#fff;border:1.5px solid #FFCC80;color:#E65100;border-radius:20px;font-size:13px;font-weight:600;cursor:pointer';
+    b.addEventListener('click',function(){ pw.querySelectorAll('button').forEach(function(x){x.style.background='#fff';x.style.borderColor='#FFCC80';}); b.style.background='#FFF3E0';b.style.borderColor='#E65100';_dPraga=pg; });
+    pw.appendChild(b); });
+}
+function _dRocResp(sim){
+  _dRocHerb=!!sim; _dUsaPraga=!!sim; if(!sim) _dPraga='';
+  var a=document.getElementById('d-roc-sim'), b=document.getElementById('d-roc-nao'), pr=document.getElementById('d-roc-praga');
+  [[a,sim],[b,!sim]].forEach(function(x){ if(!x[0])return; x[0].style.background=x[1]?'#E65100':'#fff'; x[0].style.color=x[1]?'#fff':'#E65100'; x[0].style.borderColor=x[1]?'#E65100':'#FFCC80'; });
+  if(pr) pr.style.display=sim?'block':'none';
+  if(!sim){ var pw=document.getElementById('d-pragas'); if(pw) pw.querySelectorAll('button').forEach(function(x){x.style.background='#fff';x.style.borderColor='#FFCC80';}); }
 }
 function _renderPastosDiaria(){
   var w=document.getElementById('d-pastos-wrap'); if(!w)return;
@@ -3955,10 +3981,10 @@ function rEstFeno(){
 }
 
 
-function envD(){const n=_nomeDia((document.getElementById('d-nome')||{}).value||'');const v=parseFloat((document.getElementById('d-val')||{}).value)||0;const faz=(document.getElementById('d-faz')||{}).value||(CU&&CU.fs&&CU.fs.length===1?CU.fs[0]:getFL()[0]||'');const dt=(document.getElementById('d-data')||{}).value||TD;if(!n||!srvSel){alert('Preencha nome e serviço.');return;}if(!(v>0)){alert('Coloque o valor da diária.');return;}if(!(_dPastos||[]).some(function(p){return p;})){alert('Escolha onde o serviço foi feito.');return;}if(_dUsaPraga&&!_dPraga){alert('Escolha a praga aplicada.');return;}if(!_jaLancouOk('diaria',n,dt))return;if(n&&faz){if(!S.DIARISTAS)S.DIARISTAS={};if(!S.DIARISTAS[faz])S.DIARISTAS[faz]=[];if(!S.DIARISTAS[faz].some(function(x){return _mesmoNome(x,n);}))S.DIARISTAS[faz].push(n);}var _pastosSel=(_dPastos||[]).filter(function(p){return p;});
+function envD(){const n=_nomeDia((document.getElementById('d-nome')||{}).value||'');const v=parseFloat((document.getElementById('d-val')||{}).value)||0;const faz=(document.getElementById('d-faz')||{}).value||(CU&&CU.fs&&CU.fs.length===1?CU.fs[0]:getFL()[0]||'');const dt=(document.getElementById('d-data')||{}).value||TD;if(!n||!srvSel){alert('Preencha nome e serviço.');return;}if(!(v>0)){alert('Coloque o valor da diária.');return;}if(!(_dPastos||[]).some(function(p){return p;})){alert('Escolha onde o serviço foi feito.');return;}if(srvSel==='Roçagem'&&_dRocHerb===null){alert('Responda: aplicou herbicida junto com a roçagem?');return;}if(_dUsaPraga&&!_dPraga){alert('Escolha a praga aplicada.');return;}if(!_jaLancouOk('diaria',n,dt))return;if(n&&faz){if(!S.DIARISTAS)S.DIARISTAS={};if(!S.DIARISTAS[faz])S.DIARISTAS[faz]=[];if(!S.DIARISTAS[faz].some(function(x){return _mesmoNome(x,n);}))S.DIARISTAS[faz].push(n);}var _pastosSel=(_dPastos||[]).filter(function(p){return p;});
 var _pastosLabels=_pastosSel.map(_labelLocalDiaria);
-const r={tipo:'diaria',faz,n,dt,srv:srvSel==='Outro'?(document.getElementById('d-out')||{}).value:srvSel,v,av:'bom',obs:(document.getElementById('d-obs')||{}).value,lancadoPor:CU?CU.n:'',lanc:new Date().toISOString(),pasto:_pastosLabels.join(', '),pasto_ids:_pastosSel.join(','),praga:_dPraga||''};S.rD.push(r);// despesa criada pelo Fechar Conta
-enviarDado(r);showOk('ok-d');document.getElementById('d-val').value='';document.getElementById('d-obs').value='';document.querySelectorAll('#d-servs .bopt,.avbtn').forEach(b=>b.classList.remove('sel'));srvSel='';avSel='';_dPastos=[''];_dPraga='';var _dd=document.getElementById('d-dyn');if(_dd)_dd.innerHTML='';setTimeout(()=>{sp('home',false);rUlt();},1600);}
+const r={tipo:'diaria',faz,n,dt,srv:srvSel==='Outro'?(document.getElementById('d-out')||{}).value:(srvSel==='Roçagem'&&_dRocHerb?'Roçagem + herbicida':srvSel),v,av:'bom',obs:(document.getElementById('d-obs')||{}).value,lancadoPor:CU?CU.n:'',lanc:new Date().toISOString(),pasto:_pastosLabels.join(', '),pasto_ids:_pastosSel.join(','),praga:_dPraga||''};S.rD.push(r);// despesa criada pelo Fechar Conta
+enviarDado(r);showOk('ok-d');document.getElementById('d-val').value='';document.getElementById('d-obs').value='';document.querySelectorAll('#d-servs .bopt,.avbtn').forEach(b=>b.classList.remove('sel'));srvSel='';avSel='';_dPastos=[''];_dPraga='';_dRocHerb=null;var _dd=document.getElementById('d-dyn');if(_dd)_dd.innerHTML='';setTimeout(()=>{sp('home',false);rUlt();},1600);}
 
 function envT(){const co=(document.getElementById('t-cocho')||{}).value;const pr=(document.getElementById('t-prod')||{}).value;const q=parseFloat((document.getElementById('t-qtd')||{}).value)||0;if(!co||!pr||!q){alert('Selecione lote, produto e quantidade.');return;}const dt=(document.getElementById('t-data')||{}).value||TD;if(!_jaLancouOk('trato',co,dt))return;const faz=(document.getElementById('t-faz')||{}).value;const cab=parseInt((document.getElementById('t-cab')||{}).value)||0;/* v6.27: trato NÃO baixa mais o q direto — isso causava dupla contagem (o saldo já
    desconta o trato via _compraSaldoEst: q - tratado, igual à planilha). Só ENTRADA mexe no q. */
