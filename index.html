@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 19/12/2026 v7.108</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 20/12/2026 v7.109</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -1525,6 +1525,10 @@ const LOGO_GPL='data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAeAAAACoCAMAAAAPds
 const DEFAULT={FAZ:{'Fazenda Estrela':{cochos:[],prods:[],gasUrl:'https://script.google.com/macros/s/AKfycbxhLo4cpRZsBMSEzcfM8sBFCH25dCe1X_VFvElz3dfhMLdZhQF9CTrXfq2DE4QJ4d0rbg/exec',sheetId:'1KE-B91QOJ--FWLzk5NdtHMpOnbhMCYfMyDDqhmqvUIo'},},US:[{n:'Rogério Avelino',i:'RA',c:'av-g',r:'Consultor',pin:'h:644f086e81132d39f358089e2b56982f03674f409d718f5988cb51673ed1d19b',fs:[],p:{diaria:1,insumo:1,trato:1,escore:1,cantina:1,estoque:1,painel:1,mapa:1,historico:1,config:1}},{n:'Rafael (proprietário)',i:'RA',c:'av-b',r:'Dono',pin:'h:4cedc88d240abcd98ebec13fd016268bf345e031340a4b65ff8f01ed4551b14d',fs:['Fazenda Estrela'],p:{diaria:0,insumo:0,trato:0,escore:0,cantina:1,estoque:1,painel:1,mapa:1,config:0}},{n:'Fábio',i:'FA',c:'av-a',r:'Vaqueiro',pin:'h:fc36a1982bd99dccdd590ba6e593e9473a07f56f7ffd42547da96a08b5d64624',fs:['Fazenda Estrela'],p:{diaria:1,insumo:1,trato:1,escore:1,cantina:0,estoque:0,painel:0,mapa:1,config:0}},{n:'Elisangela',i:'E',c:'av-p',r:'Cantina',pin:'h:523960fc47581aed19b698aa923e052e411efb1423f020f9b57e5ac352794772',fs:['Fazenda Estrela'],p:{diaria:0,insumo:0,trato:0,escore:0,cantina:1,estoque:0,painel:0,mapa:0,config:0}}],EST:{},LOTES:[],DIARISTAS:{'Fazenda Estrela':['Fábio']},SERVS:['Roçagem','Aplicação herbicida','Lida no campo','Lida no curral','Marcação','Aceiro de cerca','Banheiro','Outro'],PRAGAS:['Assa-peixe','Capim PT','Capim duro','Juquira','Feijão'],PR:{cafe:5,almoco:25,janta:25},cfgGS:'https://script.google.com/macros/s/AKfycbxhLo4cpRZsBMSEzcfM8sBFCH25dCe1X_VFvElz3dfhMLdZhQF9CTrXfq2DE4QJ4d0rbg/exec',cfgGHT:'',rD:[],rT:[],rC:[],rE:[],mEst:[],mFeno:[],FENO:{},queue:[],rDesp:[],LOTES_VENDIDOS:[],NOTAS:{},PROD_GEN:{},PESAGEM:{},wppAdmin:'',MAPA_ALOC:{}};
 
 let S=null;
+/* v7.109: Módulo 5 — dado antigo (celular ainda não atualizado) com PA05/PA06/PA07 vira o nome novo na hora de ler */
+function _mod5Norm(o){ try{ var t=JSON.stringify(o); if(!/\bPA\s*0?[567]\b/.test(t)) return o;
+  t=t.replace(/\bPA\s+0?([567])\b/g,function(_,n){return 'M5/P'+(+n-4);}).replace(/\bPA0?([567])\b/g,function(_,n){return 'M05P0'+(+n-4);});
+  return JSON.parse(t); }catch(e){ return o; } }
 function carregar(){try{const r=localStorage.getItem(STORAGE_KEY);if(r){const s=JSON.parse(r);S={...DEFAULT,...s};S.cfgGS=DEFAULT.cfgGS;if(!S.US||!S.US.length)S.US=DEFAULT.US;
   DEFAULT.US.forEach(function(du){var u=S.US.find(function(x){return x.n===du.n;});if(u)u.pin=du.pin;});if(!S.FAZ||!Object.keys(S.FAZ).length)S.FAZ=DEFAULT.FAZ;if(!S.EST||!Object.keys(S.EST).length)S.EST=DEFAULT.EST;if(s.FAZ&&Object.keys(s.FAZ).length)S.FAZ=s.FAZ;if(s.US&&s.US.length)S.US=s.US;['rD','rT','rC','rE','mEst','queue','rDesp','LOTES','LOTES_VENDIDOS'].forEach(k=>{if(!Array.isArray(S[k]))S[k]=[]});if(!S.DIARISTAS)S.DIARISTAS={};if(!S.NOTAS)S.NOTAS={};if(!S.AREAS)S.AREAS={};// Normalizar IDs do MAPA_ALOC (corrige versões antigas com IDs sem zero)
   var _ma={};
@@ -1536,6 +1540,7 @@ function carregar(){try{const r=localStorage.getItem(STORAGE_KEY);if(r){const s=
   // Erro ao parsear localStorage — manter dados em memória se existirem, senão usar DEFAULT
   if(!S||!S.FAZ)S=JSON.parse(JSON.stringify(DEFAULT));
 }
+try{ if(S) S=_mod5Norm(S); }catch(e){}
 // Garantia final: nunca deixar arrays de dados undefined
 ['rD','rT','rC','rE','mEst','queue','rDesp','LOTES','LOTES_VENDIDOS'].forEach(function(k){
   if(!Array.isArray(S[k]))S[k]=[];
@@ -9120,6 +9125,7 @@ function _rtCompletoFundo(){
   window[cbN]=function(d){
     clearTimeout(tm);
     try{
+      d=_mod5Norm(d);   // v7.109
       if(d&&d.ok&&Array.isArray(d.rT)&&S._rtDesde){
         var desde=S._rtDesde;
         var antigos=d.rT.filter(function(r){return String(r.dt||'')<desde;});
@@ -9170,6 +9176,7 @@ function _carregarNuvemReal(cb){
     if(el&&el.parentNode)el.parentNode.removeChild(el);
     // Processar dados inline
     if(!data){updCloudStatus('err');if(cb)cb(false);return;}
+    data=_mod5Norm(data);   // v7.109
     // Suportar dois formatos: {CONFIG:[[k,json]]} e direto {rD:[...], FAZ:{...}}
     var cfg=null;
     if(data.CONFIG&&data.CONFIG.length>0){
@@ -9496,9 +9503,10 @@ var MAPA_AREAS = [
   {id:'M04P04',label:'M4/P4',tipo:'modulo',modulo:4,piquete:4,ha:10.61,x:73.0,y:62.0},
   // MODULO 5 (antes PA05/PA06/PA07 — ids mantidos para o histórico continuar valendo).
   // Nov/2026: nome acertado pelo número do mapa novo — PA05 fica no "1", PA06 no "2", PA07 no "3".
-  {id:'PA05',label:'M5/P1',tipo:'modulo',modulo:5,piquete:1,ha:6.46,  x:47.0,y:33.0},
-  {id:'PA06',label:'M5/P2',tipo:'modulo',modulo:5,piquete:2,ha:7.96,  x:57.0,y:37.0},
-  {id:'PA07',label:'M5/P3',tipo:'modulo',modulo:5,piquete:3,ha:10.93, x:58.0,y:20.0}
+  // 20/12/2026 (v7.109): ids trocados de vez na planilha — PA05→M05P01, PA06→M05P02, PA07→M05P03 (igual os outros módulos).
+  {id:'M05P01',label:'M5/P1',tipo:'modulo',modulo:5,piquete:1,ha:6.46,  x:47.0,y:33.0},
+  {id:'M05P02',label:'M5/P2',tipo:'modulo',modulo:5,piquete:2,ha:7.96,  x:57.0,y:37.0},
+  {id:'M05P03',label:'M5/P3',tipo:'modulo',modulo:5,piquete:3,ha:10.93, x:58.0,y:20.0}
 ];
 
 var mapaAreaAtual = null;
