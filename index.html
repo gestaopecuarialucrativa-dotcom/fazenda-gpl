@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 20/12/2026 v7.109</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 21/12/2026 v7.110</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -1821,12 +1821,20 @@ function _chuvaCard(){
   var dBR=function(iso){ return iso.substring(8,10)+'/'+iso.substring(5,7); };
   var tit=mm24>0?('Últimas 24 h: '+f(mm24)+' mm'+(evs.length>1?' · '+evs.length+' chuvas':'')):'Sem chuva nas últimas 24 h';
   var sub='';
-  if(!(mm24>0)){ var ult=null; c.dias.forEach(function(d){ if((Number(d.mm)||0)>0&&d.dia<=hoje&&(!ult||d.dia>ult.dia)) ult=d; }); if(ult) sub='Última chuva: '+dBR(ult.dia)+' · '+f(Number(ult.mm)||0)+' mm'; }
+  if(!(mm24>0)){ var ult=null; c.dias.forEach(function(d){ if((Number(d.mm)||0)>0&&d.dia<=hoje&&(!ult||d.dia>ult.dia)) ult=d; });
+    if(ult){ var nd=Math.round((new Date(hoje+'T12:00:00')-new Date(ult.dia+'T12:00:00'))/864e5), sem=Math.floor(nd/7);   /* v7.110: dias sem chover */
+      if(nd>=1){ tit=sem>=1?(sem+(sem===1?' semana':' semanas')+' sem chover'):(nd+(nd===1?' dia':' dias')+' sem chover'); sub=nd+(nd===1?' dia':' dias')+' · última chuva '+dBR(ult.dia)+' · '+f(Number(ult.mm)||0)+' mm'; }
+      else sub='Última chuva: '+dBR(ult.dia)+' · '+f(Number(ult.mm)||0)+' mm'; } }
+  /* v7.110: chovendo agora = a última leitura (até 70 min atrás) marcou chuva na hora atual */
+  var agoraChove=false; try{ var q=c.ultima&&c.ultima.quando?String(c.ultima.quando):''; var mq=q.match(/(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+    var fresco=mq&&(Date.now()-new Date(+mq[1],+mq[2]-1,+mq[3],+mq[4],+mq[5]).getTime())<70*60000;
+    if(fresco) evH.forEach(function(e){ if(e.de!=null&&e.mm>0&&e.de<=hAgora&&hAgora<=e.ate) agoraChove=true; }); }catch(e){}
   var lstEv=evs.length?('<div style="margin-top:8px;background:#fff;border-radius:8px;padding:4px 10px">'+evs.map(function(e,i){ var q=(e.dia===hoje?'Hoje ':'Ontem ')+dBR(e.dia)+(e.de!=null?' · '+e.de+'h às '+e.ate+'h':(e.hora?' · mais forte às '+e.hora:''));
       return '<div style="display:flex;justify-content:space-between;gap:8px;padding:4px 0;font-size:13px;color:#0C447C'+(i<evs.length-1?';border-bottom:1px solid #B5D4F4':'')+'"><span>'+q+'</span><b style="white-space:nowrap">'+f(e.mm)+' mm</b></div>'; }).join('')+'</div>'):'';
   var lido=c.ultima&&c.ultima.quando?String(c.ultima.quando).substring(11,16):'';
   el.innerHTML='<div style="border:1px solid #85B7EB;background:#E6F1FB;border-radius:12px;padding:10px 12px;margin-bottom:10px">'
     +'<div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#185FA5" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7 15a4 4 0 0 1-.6-7.96A5 5 0 0 1 16 8a3.5 3.5 0 0 1 1 6.85"/>'+(mm24>0?'<path d="M9 18l-1 2M13 18l-1 2"/>':'')+'</svg>'
+    +(agoraChove?'<span style="background:#185FA5;color:#fff;border-radius:8px;padding:3px 8px;font-size:12px;font-weight:800">Chovendo agora</span>':'')
     +'<span style="font-size:15px;font-weight:800;color:#0C447C">'+tit+'</span></div>'
     +(sub?'<div style="font-size:12.5px;color:#185FA5;margin-top:4px">'+sub+'</div>':'')+lstEv
     +'<div style="display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:8px;font-size:12px;color:#0C447C">'
