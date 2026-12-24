@@ -285,8 +285,8 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 </div>
 <div class="login-card" id="step-pin" style="display:none">
 <div style="font-size:12px;color:#1B5E20;font-weight:700;cursor:pointer;margin-bottom:6px" onclick="if(loginFaz)mostrarUsers(loginFaz);else acessoConsultor()">‹ Trocar usuário</div><div class="login-title" id="pin-nome">Digite seu PIN</div>
-<div style="font-size:11px;color:#888">digite seu PIN de 4 dígitos</div>
-<div class="pin-dots"><div class="pin-dot" id="pd0"></div><div class="pin-dot" id="pd1"></div><div class="pin-dot" id="pd2"></div><div class="pin-dot" id="pd3"></div></div>
+<div style="font-size:11px;color:#888">digite seu PIN de <span id="pin-tam">4</span> números</div>
+<div class="pin-dots" id="pin-dots"><div class="pin-dot" id="pd0"></div><div class="pin-dot" id="pd1"></div><div class="pin-dot" id="pd2"></div><div class="pin-dot" id="pd3"></div><div class="pin-dot" id="pd4" style="display:none"></div><div class="pin-dot" id="pd5" style="display:none"></div></div>
 <div class="pin-err" id="pin-err"></div>
 <div class="pin-kb">
 <div class="pk" onclick="pk('1')">1</div><div class="pk" onclick="pk('2')">2</div><div class="pk" onclick="pk('3')">3</div>
@@ -314,7 +314,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
 <div class="fx-off"></div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 24/12/2026 v7.113</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 24/12/2026 v7.114</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -1459,6 +1459,7 @@ details.cfg-g>summary::-webkit-details-marker{display:none}
 #pg-config [style*="198, 40, 40"],#pg-config [style*="211, 47, 47"]{color:#854F0B!important;border-color:#BA7517!important}
 #pg-config [style*="255, 235, 238"],#pg-config [style*="FCEBEB"],#pg-config [style*="fcebeb"]{background:#FFF8E1!important}
 </style>
+<div class="cfg-g" id="cfg-acesso-g" style="display:none"><div class="cfg-gh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><span>PIN de acesso</span></div><div class="cfg-gs">Um PIN por pessoa. Vale na Estrela e na Canaã.</div><div id="cfg-acesso"></div></div>
 <div class="cfg-g"><div class="cfg-gh"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2E7D32" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><circle cx="9" cy="8" r="3.2"/><path d="M3 20c0-3.3 2.7-6 6-6s6 2.7 6 6"/><circle cx="17" cy="9" r="2.4"/><path d="M16 14.2c2.8.3 5 2.6 5 5.8"/></svg><span>Equipe</span></div><div class="cfg-gs">Quem usa o app, quem recebe diária e o Pix de cada um</div><div class="cfg-sub">Usuários e PIN</div><div id="ucfg-l"></div><button class="savb" style="width:100%;margin-top:10px;background:#2E7D32;color:#fff;border-color:#2E7D32;font-weight:700" onclick="addUser()">+ Novo usuário</button>
 <div class="cfg-sub">Diaristas da fazenda</div><div class="cfg-hint">Nomes que aparecem ao lançar diária.</div><div id="cfg-diaristas-lista"></div><button class="savb" style="width:100%;margin-top:10px;background:#2E7D32;color:#fff;border-color:#2E7D32;font-weight:700" onclick="addDiarista()">+ Adicionar diarista</button>
 <div class="cfg-sub">Pix dos colaboradores</div><div class="cfg-hint">Aparece no Fechar Conta.</div><div id="pix-diaristas-l"><div style="font-size:12px;color:#aaa;padding:6px">Nenhum colaborador cadastrado.</div></div>
@@ -1514,6 +1515,32 @@ details.cfg-g>summary::-webkit-details-marker{display:none}
 // v7.112: o app abre SEM INTERNET. Com internet sempre pega a versão nova; a cópia do celular só entra quando a rede falha (sw.js).
 if('serviceWorker'in navigator&&/^https?:/.test(location.protocol)){window.addEventListener('load',function(){navigator.serviceWorker.register('sw.js',{scope:'./',updateViaCache:'none'}).catch(function(){});});}
 var _nuvemFalhou=false;
+// ═══ v7.114: ACESSO POR PIN ═══ um PIN por pessoa vale nas fazendas do MESMO dono (os PINs moram na planilha da Estrela; a Canaã pergunta pra ela).
+// Fazenda de outro dono = outro app, com PIN_CASA_URL dela. Este aparelho guarda uma chave por pessoa e o PIN embaralhado, pra entrar sem internet.
+var PIN_CASA_URL='https://script.google.com/macros/s/AKfycbxhLo4cpRZsBMSEzcfM8sBFCH25dCe1X_VFvElz3dfhMLdZhQF9CTrXfq2DE4QJ4d0rbg/exec';
+var _AC_ALVO=/^https:\/\/script\.google\.com\/macros\/s\/(AKfycbxhLo4cpRZsBMSEzcfM8sBFCH25dCe1X_VFvElz3dfhMLdZhQF9CTrXfq2DE4QJ4d0rbg|AKfycbw7Vb-H0FObZMGtnO8iP7XNgUViHiv0-_0OeqPxvVJa42ZLKrawhw_5J2YLgP1IqTPIVQ)\/exec/;
+var _AC={gente:{},criado:false,ses:{},ult:''};
+try{ var _acL=JSON.parse(localStorage.getItem('gplacesso')||'null'); if(_acL&&typeof _acL==='object') _AC=Object.assign(_AC,_acL); }catch(e){}
+function _acGuarda(){ try{ localStorage.setItem('gplacesso',JSON.stringify(_AC)); }catch(e){} }
+function _acTem(o,k){ return !!o&&Object.prototype.hasOwnProperty.call(o,k); }
+function _acChave(){ var n=''; try{ n=CU?CU.n:''; }catch(e){} n=n||_AC.ult; return n&&_acTem(_AC.ses,n)?_AC.ses[n].s:''; }
+function _acUrl(u){ try{ var t=String(u); if(!_AC_ALVO.test(t)||/[?&]acao=(pin_|chave_ver)/.test(t)) return u; var k=_acChave(); return t+(t.indexOf('?')<0?'?':'&')+'ap=fazenda'+(k?'&s='+k:''); }catch(e){ return u; } }
+(function(){   // toda conversa com a planilha leva a chave, sem mexer em cada tela
+  try{ var d=Object.getOwnPropertyDescriptor(HTMLScriptElement.prototype,'src'); Object.defineProperty(HTMLScriptElement.prototype,'src',{configurable:true,enumerable:d.enumerable,get:d.get,set:function(v){ d.set.call(this,_acUrl(v)); }}); }catch(e){}
+  try{ var f=window.fetch; window.fetch=function(u,o){ return f.call(window,typeof u==='string'?_acUrl(u):u,o); }; }catch(e){}
+})();
+function _acPede(d){ var b=Object.keys(d).map(function(k){ return encodeURIComponent(k)+'='+encodeURIComponent(d[k]==null?'':d[k]); }).join('&');
+  return new Promise(function(ok,nao){ var t=setTimeout(function(){ nao(new Error('demorou')); },45000);
+    fetch(PIN_CASA_URL,{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded'},body:b,redirect:'follow'}).then(function(r){ return r.json(); }).then(function(j){ clearTimeout(t); ok(j); },function(e){ clearTimeout(t); nao(e); }); }); }
+function _acAparelho(){ var u=navigator.userAgent; return /iPhone/.test(u)?'iPhone':/iPad/.test(u)?'iPad':/Android/.test(u)?'Android':/Windows/.test(u)?'Computador':'Outro aparelho'; }
+function _acLista(cb){ if(!navigator.onLine){ if(cb)cb(false); return; } _acPede({acao:'pin_lista'}).then(function(j){ if(j&&j.ok){ _AC.gente=j.gente||{}; _AC.criado=!!j.criado; _acGuarda(); } if(cb)cb(!!(j&&j.ok)); },function(){ if(cb)cb(false); }); }
+function _acLocal(sal,pin){ var h=sal+'|'+pin; for(var i=0;i<300;i++) h=_sha256(sal+h); return h; }
+function _acRegistra(n,j,pin){ var sal=_uid()+Math.random().toString(36).slice(2); _AC.ses[n]={s:j.s,sal:sal,h:_acLocal(sal,pin),n:pin.length,e:0,t:0}; _AC.ult=n; if(j.r) _AC.gente[n]=pin.length; _acGuarda(); }
+function _acSai(n){ delete _AC.ses[n]; _acGuarda(); }
+function _acTamPin(u){ return u&&_acTem(_AC.gente,u.n)?_AC.gente[u.n]:4; }
+// depois de entrar, com internet: a chave deste aparelho ainda vale? (celular perdido = consultor corta)
+function _acConfere(){ var n=CU&&CU.n; if(!n||!_acTem(_AC.ses,n)||!navigator.onLine) return; var k=_AC.ses[n].s;
+  _acPede({acao:'chave_ver',s:k}).then(function(j){ if(j&&j.ok===false&&j.vale===false&&_acTem(_AC.ses,n)&&_AC.ses[n].s===k){ _acSai(n); alert('O acesso deste aparelho foi trocado. Entre de novo com o seu PIN.'); doLogout(); } },function(){}); }
 // faixa amarela no topo: sem internet (ou planilha sem responder) + de quando são os dados + quantos esperam envio
 function _faixaOff(){
   try{
@@ -1612,10 +1639,11 @@ function mostrarUsers(faz){const users=S.US.filter(u=>u.fs.length===0||u.fs.incl
 function _nomeExib(n){ return String(n||'').replace(/^Rogério Avelino$/,'Rogério'); }
 function mostrarUsersLista(users){document.getElementById('user-list').innerHTML=users.map(u=>{const i=S.US.indexOf(u);return`<div style="display:flex;align-items:center;gap:12px;padding:12px;border:1px solid #e8e8e8;border-radius:12px;background:#fff;cursor:pointer;margin-bottom:8px" onclick="selecionarUser(${i})"><div class="av ${u.c}" style="width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;flex-shrink:0">${u.i}</div><div style="flex:1"><div style="font-size:14px;font-weight:700">${_nomeExib(u.n)}</div><div style="font-size:11px;color:#888">${u.r}</div></div><span style="color:#888;font-size:18px">›</span></div>`;}).join('');}
 function selecionarUser(i){loginUser=i;mostrarPin(S.US[i]);}
-function mostrarPin(u){document.getElementById('step-faz').style.display='none';document.getElementById('step-user').style.display='none';document.getElementById('step-pin').style.display='block';document.getElementById('pin-nome').textContent='Olá, '+u.n.split(' ')[0]+'!';pinBuf='';atualizarPinDots();document.getElementById('pin-err').textContent='';}
-function pk(k){if(pinBuf.length>=4)return;pinBuf+=k;atualizarPinDots();if(pinBuf.length===4)setTimeout(validarPin,200);}
+var _pinTam=4,_pinVendo=false;
+function mostrarPin(u){document.getElementById('step-faz').style.display='none';document.getElementById('step-user').style.display='none';document.getElementById('step-pin').style.display='block';document.getElementById('pin-nome').textContent='Olá, '+u.n.split(' ')[0]+'!';pinBuf='';_pinTam=_acTamPin(u);document.getElementById('pin-tam').textContent=_pinTam;atualizarPinDots();_acLista(function(ok){ if(ok&&S.US[loginUser]===u&&!pinBuf&&_pinTam!==_acTamPin(u)){ _pinTam=_acTamPin(u);document.getElementById('pin-tam').textContent=_pinTam;atualizarPinDots(); } });document.getElementById('pin-err').textContent='';}
+function pk(k){if(_pinVendo||pinBuf.length>=_pinTam)return;pinBuf+=k;document.getElementById('pin-err').textContent='';atualizarPinDots();if(pinBuf.length===_pinTam)setTimeout(validarPin,200);}
 function pdel(){pinBuf=pinBuf.slice(0,-1);atualizarPinDots();document.getElementById('pin-err').textContent='';}
-function atualizarPinDots(){for(let i=0;i<4;i++){const d=document.getElementById('pd'+i);d.classList.toggle('f',i<pinBuf.length);d.classList.remove('e');}}
+function atualizarPinDots(){for(let i=0;i<6;i++){const d=document.getElementById('pd'+i);d.style.display=i<_pinTam?'':'none';d.classList.toggle('f',i<pinBuf.length);d.classList.remove('e');}}
 // v7.54: PIN guardado embaralhado (SHA-256). Quem abre o código não vê o PIN. Login continua offline.
 function _sha256(s){
   function r(n,x){return (x>>>n)|(x<<(32-n));}
@@ -1643,8 +1671,24 @@ function _sha256(s){
 
 function _pinHash(p){ return 'h:'+_sha256('gpl-pin|'+String(p)); }
 function _pinOk(u,p){ if(!u||!u.pin) return false; var s=String(u.pin); return s.indexOf('h:')===0 ? s===_pinHash(p) : s===String(p); }
-function validarPin(){const u=S.US[loginUser];if(_pinOk(u,pinBuf)){if(String(u.pin).indexOf('h:')!==0){u.pin=_pinHash(pinBuf);try{salvar();}catch(e){}}if(_fazDoUsuario(u).length>1)mostrarEscolhaFaz(loginUser);else{try{sessionStorage.setItem('gpl_faz_ativa',FAZ_ATIVA);sessionStorage.setItem('gpl_faz_user',u.n);}catch(e){}entrar(loginUser);}}else{for(let i=0;i<4;i++)document.getElementById('pd'+i).classList.add('e');document.getElementById('pin-err').textContent='PIN incorreto. Tente novamente.';setTimeout(()=>{pinBuf='';atualizarPinDots();},1000);}}
-function entrar(i){CU=S.US[i];document.getElementById('login-screen').style.display='none';document.getElementById('app').style.display='block';document.getElementById('un').textContent=CU.n.split(' ')[0];
+function _pinErro(t,treme){ if(treme) for(let i=0;i<_pinTam;i++) document.getElementById('pd'+i).classList.add('e'); document.getElementById('pin-err').textContent=t; setTimeout(function(){ pinBuf=''; atualizarPinDots(); },treme?600:50); }
+function _pinEntrou(u){ if(_fazDoUsuario(u).length>1)mostrarEscolhaFaz(loginUser);else{try{sessionStorage.setItem('gpl_faz_ativa',FAZ_ATIVA);sessionStorage.setItem('gpl_faz_user',u.n);}catch(e){}entrar(loginUser);} }
+function validarPin(){
+  const u=S.US[loginUser], pin=pinBuf; if(!u||_pinVendo) return;
+  if(!_acTem(_AC.gente,u.n)){   // ainda não tem PIN novo: vale o antigo
+    if(_pinOk(u,pin)){ if(String(u.pin).indexOf('h:')!==0){u.pin=_pinHash(pin);try{salvar();}catch(e){}} _pinEntrou(u); } else _pinErro('PIN incorreto. Tente novamente.',true);
+    return;
+  }
+  var x=_acTem(_AC.ses,u.n)?_AC.ses[u.n]:null;
+  if(x&&x.t>Date.now()){ _pinErro('Muitas tentativas. Espere '+Math.ceil((x.t-Date.now())/60000)+' min.',true); return; }
+  if(x&&_acLocal(x.sal,pin)===x.h){ x.e=0; _AC.ult=u.n; _acGuarda(); _pinEntrou(u); return; }   // aparelho já conhecido: entra na hora, com ou sem internet
+  if(!navigator.onLine){ if(x){ x.e=(x.e||0)+1; if(x.e>=8){ x.e=0; x.t=Date.now()+600000; } _acGuarda(); _pinErro('PIN incorreto. Tente novamente.',true); } else _pinErro('A primeira entrada com o PIN novo precisa de internet.',false); return; }
+  _pinVendo=true; document.getElementById('pin-err').textContent='Conferindo…';
+  _acPede({acao:'pin_entrar',u:u.n,pin:pin,ap:_acAparelho()}).then(function(j){ _pinVendo=false;
+    if(j&&j.ok&&j.s){ _acRegistra(u.n,j,pin); _pinEntrou(u); return; }
+    _pinErro((j&&j.erro)||'Não consegui conferir. Tente de novo.',!!(j&&j.errado)); },function(){ _pinVendo=false; _pinErro('Sem resposta da planilha. Tente de novo.',false); });
+}
+function entrar(i){CU=S.US[i];if(_acTem(_AC.ses,CU.n)&&_AC.ult!==CU.n){_AC.ult=CU.n;_acGuarda();}setTimeout(_acConfere,4000);document.getElementById('login-screen').style.display='none';document.getElementById('app').style.display='block';document.getElementById('un').textContent=CU.n.split(' ')[0];
   var banner=document.getElementById('ver-banner');
   if(banner)banner.style.display='none';var verMini=document.getElementById('ver-mini');if(verMini){var _vm=(banner&&banner.textContent)?((banner.textContent.match(/v[0-9][0-9.]*/)||[''])[0]):'';verMini.textContent=(CU.r==='Consultor')?_vm:'';}const v=isV(CU),a=isA(CU);const tb=document.getElementById('tabs');if(a){tb.style.display='flex';buildTabs();}else tb.style.display='none';if(v){document.getElementById('h-nome').textContent='Olá, '+CU.n.split(' ')[0]+'!';document.getElementById('h-data').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});popAll();buildActs();sp('home',false);rUlt();try{rVaqueiroPainel();}catch(e){}}else if(CU.r==='Vaqueiro'){// Vaqueiro vai para home com gauge
   document.getElementById('h-nome').textContent='Olá, '+CU.n.split(' ')[0]+'!';document.getElementById('h-data').textContent=new Date().toLocaleDateString('pt-BR',{weekday:'long',day:'numeric',month:'long'});popAll();buildActs();sp('home',false);rUlt();try{rVaqueiroPainel();}catch(e){};}else{popAll();const first=TABS.find(t=>CU.p[t.p]);if(first)goTab(first.id);}initSync();if(S.cfgGS&&navigator.onLine&&_podeSync()){carregarNuvem(function(ok){
@@ -2051,7 +2095,7 @@ function sp(id,back,prev){document.querySelectorAll('.pg').forEach(p=>p.style.di
       carregarNuvem(function(){try{rMapaMain();rMapa();}catch(e){console.error('rMapa:',e);}});
     } else {
       try{rMapaMain();rMapa();}catch(e){console.error('rMapa:',e);}
-    }var be=document.getElementById('btn-mapa-editor');if(be)be.style.display=(CU&&(CU.r==='Consultor'||CU.r==='Dono'))?'inline-block':'none';setTimeout(function(){try{rMapaMain();rMapa();}catch(e){}},1000);};setTimeout(_rmapa,100);}if(id==='config')setTimeout(()=>{try{rFazCfg();rUcfg();rServL();rLinksUsuarios();rPixDiaristas();rCfgDiaristas();rCfgPragas();// Popular fazendas no select de areas
+    }var be=document.getElementById('btn-mapa-editor');if(be)be.style.display=(CU&&(CU.r==='Consultor'||CU.r==='Dono'))?'inline-block':'none';setTimeout(function(){try{rMapaMain();rMapa();}catch(e){}},1000);};setTimeout(_rmapa,100);}if(id==='config')setTimeout(()=>{try{rAcesso(true);}catch(e){console.error('acesso',e);}try{rFazCfg();rUcfg();rServL();rLinksUsuarios();rPixDiaristas();rCfgDiaristas();rCfgPragas();// Popular fazendas no select de areas
 var arFaz=document.getElementById('ar-faz');if(arFaz&&arFaz.options.length<=1){arFaz.innerHTML='<option value="">Selecione...</option>'+Object.keys(S.FAZ||{}).map(function(f){return'<option value="'+f+'">'+(f.replace('Fazenda ','🏠 '))+'</option>';}).join('');if(arFaz.options.length===2)arFaz.selectedIndex=1;}rListAreas();const gs=document.getElementById('cfg-gs');if(gs)gs.value=S.cfgGS||'';try{rCfgOutros();rCfgSistema();}catch(e){}
   var _wppEl=document.getElementById('cfg-wpp');
   if(_wppEl)_wppEl.value=S.wppAdmin||'';const pc=document.getElementById('p-c');if(pc)pc.value=S.PR.cafe;const pa=document.getElementById('p-a');if(pa)pa.value=S.PR.almoco;const pj=document.getElementById('p-j');if(pj)pj.value=S.PR.janta;}catch(e){console.error(e);}},50);if(id==='estoque')setTimeout(()=>{try{popAll();rEst();rEstFeno();}catch(e){}},50);if(id==='consultor')setTimeout(()=>{popAll();rConsultor();},50);if(id==='relatorio')setTimeout(function(){try{rRelatorioDia();}catch(e){console.error('rRelatorioDia:',e);}try{rIaPerg();}catch(e){console.error('rIaPerg:',e);}try{rBoletim();}catch(e){console.error('rBoletim:',e);}},60);
@@ -2369,6 +2413,31 @@ function addOutroLocal(){ var el=document.getElementById('cfg-outro-novo'); var 
   l.push(t); S.OUTROS_LOCAIS=l; el.value=''; salvar(); if(S.cfgGS)salvarNuvem(function(){}); rCfgOutros(); }
 function delOutroLocal(i){ var l=_dOutros().map(function(o){return o.label;}); if(l.length<=1){ alert('Deixe pelo menos um local.'); return; }
   if(!confirm('Remover "'+l[i]+'" da lista? (as diárias já lançadas não mudam)'))return; l.splice(i,1); S.OUTROS_LOCAIS=l; salvar(); if(S.cfgGS)salvarNuvem(function(){}); rCfgOutros(); }
+var _acTela={abre:'',ap:null,msg:''};
+function rAcesso(busca){
+  var g=document.getElementById('cfg-acesso-g'), c=document.getElementById('cfg-acesso'); if(!c) return;
+  if(!CU||CU.r!=='Consultor'){ g.style.display='none'; return; } g.style.display='block';
+  if(busca){ _acLista(function(){ rAcesso(); }); var kk=_acChave(); if(kk) _acPede({acao:'pin_aparelhos',s:kk}).then(function(j){ if(j&&j.ok){ _acTela.ap=j.aparelhos; rAcesso(); } },function(){}); }
+  var gente=S.US.filter(function(u){return u.r==='Consultor';}).concat(S.US.filter(function(u){return u.r!=='Consultor';})), prim=!_AC.criado, h='';
+  if(prim) h+='<div style="background:#FFF8E1;color:#6B4E00;border-radius:8px;padding:9px 11px;font-size:12px;line-height:1.45;margin:6px 0">Comece criando o <b>seu</b>. Depois você cria o de cada um e passa pra ele.</div>';
+  gente.forEach(function(u,i){ var tem=_acTem(_AC.gente,u.n), n=(u.r==='Consultor'||u.r==='Dono')?6:4, pode=!prim||(CU.n===u.n), ab=_acTela.abre===u.n;
+    h+='<div style="border-bottom:1px solid #eef2ec;padding:9px 0"><div style="display:flex;align-items:center;gap:10px"><div style="flex:1;min-width:0"><div style="font-size:13.5px;font-weight:700">'+_nomeExib(u.n)+'</div><div style="font-size:11.5px;color:'+(tem?'#2E7D32':'#854F0B')+'">'+(tem?'PIN novo criado':'ainda no PIN antigo')+'</div></div>'
+      +(pode&&!ab?'<button onclick="_acAbre('+S.US.indexOf(u)+')" style="padding:9px 14px;border-radius:9px;border:1.5px solid #2E7D32;background:'+(tem?'#fff':'#2E7D32')+';color:'+(tem?'#1B5E20':'#fff')+';font-size:12.5px;font-weight:700;cursor:pointer">'+(tem?'Trocar':'Criar PIN')+'</button>':'')+'</div>';
+    if(ab){ var ip='type="password" inputmode="numeric" autocomplete="off" maxlength="'+n+'" style="flex:1;min-width:0;padding:11px;border:1.5px solid #cdd6cd;border-radius:9px;font-size:18px;letter-spacing:4px;text-align:center;box-sizing:border-box"';
+      h+='<div style="font-size:12px;color:#65766a;margin:9px 0 5px">'+n+' números. Digite duas vezes.</div><div style="display:flex;gap:8px"><input id="ac-p1" '+ip+'><input id="ac-p2" '+ip+'></div><div id="ac-msg" style="font-size:12px;color:#854F0B;min-height:16px;margin-top:5px">'+_acTela.msg+'</div><div style="display:flex;gap:8px;margin-top:3px"><button class="cfg-btn" style="margin:0;background:#2E7D32;color:#fff" onclick="_acCria('+S.US.indexOf(u)+')">Salvar PIN</button><button class="cfg-btn" style="margin:0" onclick="_acTela.abre=\'\';rAcesso()">Cancelar</button></div>'; }
+    h+='</div>'; });
+  if(_acTela.ap&&_acTela.ap.length){ h+='<div class="cfg-sub">Aparelhos com acesso</div><div class="cfg-hint">Perdeu o celular? Corte só aquele.</div>';
+    _acTela.ap.slice().sort(function(a,b){return b.em-a.em;}).forEach(function(x){ var d=new Date(x.em), z=function(n){return('0'+n).slice(-2);}; h+='<div style="display:flex;align-items:center;gap:8px;padding:7px 0;border-bottom:1px solid #eef2ec;font-size:12.5px"><span style="flex:1">'+_nomeExib(x.u)+' · '+String(x.ap||'').replace(/[<>&"]/g,'')+'<br><span style="color:#888;font-size:11px">desde '+z(d.getDate())+'/'+z(d.getMonth()+1)+' às '+z(d.getHours())+'h'+z(d.getMinutes())+'</span></span>'+(x.eu?'<span style="font-size:11.5px;color:#2E7D32;font-weight:700">este aqui</span>':'<button onclick="_acCorta(\''+String(x.id).replace(/[^A-Za-z0-9+\/=]/g,'')+'\')" style="padding:7px 12px;border-radius:8px;border:1.5px solid #BA7517;background:#fff;color:#854F0B;font-size:12px;font-weight:700;cursor:pointer">Cortar</button>')+'</div>'; }); }
+  c.innerHTML=h;
+}
+function _acAbre(i){ _acTela.abre=S.US[i].n; _acTela.msg=''; rAcesso(); var e=document.getElementById('ac-p1'); if(e) e.focus(); }
+function _acCria(i){ var u=S.US[i], a=(document.getElementById('ac-p1')||{}).value||'', b=(document.getElementById('ac-p2')||{}).value||'', m=document.getElementById('ac-msg'), n=(u.r==='Consultor'||u.r==='Dono')?6:4;
+  if(!new RegExp('^\\d{'+n+'}$').test(a)){ m.textContent='O PIN tem que ter '+n+' números.'; return; } if(a!==b){ m.textContent='Os dois não estão iguais.'; return; }
+  if(!navigator.onLine){ m.textContent='Precisa de internet para criar o PIN.'; return; } if(_acTela.env) return; _acTela.env=true; m.textContent='Salvando…';
+  _acPede({acao:'pin_criar',u:u.n,pin:a,papel:u.r,s:_acChave(),ap:_acAparelho()}).then(function(j){ _acTela.env=false; if(!j||!j.ok){ m.textContent=(j&&j.erro)||'Não salvou. Tente de novo.'; return; }
+    _AC.gente[u.n]=n; if(j.s){ _AC.criado=true; _acRegistra(u.n,j,a); } else _acSai(u.n); _acGuarda(); _acTela.abre=''; rAcesso(true); alert('✅ PIN de '+_nomeExib(u.n).split(' ')[0]+' criado. Vale nas duas fazendas.'); },function(){ _acTela.env=false; m.textContent='Sem resposta da planilha. Tente de novo.'; }); }
+function _acCorta(id){ var x=(_acTela.ap||[]).filter(function(a){return a.id===id;})[0]; if(!x||!confirm('Cortar o acesso de '+_nomeExib(x.u)+' neste aparelho ('+x.ap+')? Pra voltar, tem que digitar o PIN de novo.')) return;
+  _acPede({acao:'pin_cortar',id:id,s:_acChave()}).then(function(j){ if(j&&j.ok) rAcesso(true); else alert((j&&j.erro)||'Não consegui cortar.'); },function(){ alert('Sem resposta da planilha. Tente de novo.'); }); }
 function rCfgSistema(){ var c=document.getElementById('cfg-sistema'); if(!c)return;
   var vb=(document.getElementById('ver-banner')||{}).textContent||''; var va=(vb.match(/v\d+\.\d+/)||[''])[0];
   var u=S._ultNuvem?new Date(S._ultNuvem):null, f=function(n){return ('0'+n).slice(-2);};
@@ -5726,7 +5795,7 @@ function editFaz(antiga){const nova=prompt('Novo nome:',antiga);if(!nova||!nova.
 function delFaz(f){if(!confirm('Excluir "'+f+'"?'))return;delete S.FAZ[f];S.US.forEach(u=>{u.fs=u.fs.filter(x=>x!==f);});salvar();rFazCfg();popAll();rUcfg();rLinksUsuarios();alert('✅ Excluída!');}
 function addCo(faz){const k=faz.replace(/[\s']/g,'_');const v=(document.getElementById('nc-'+k)||{}).value?.trim();if(!v)return;if(!S.FAZ[faz].cochos)S.FAZ[faz].cochos=[];S.FAZ[faz].cochos.push(v);salvar();document.getElementById('chl-'+k).innerHTML=S.FAZ[faz].cochos.map(c=>`<span class="chip">${c} <span class="cdel" onclick="delCo('${faz}','${c}')">×</span></span>`).join('');document.getElementById('nc-'+k).value='';updTrato();updEsCo();}
 function delCo(f,c){S.FAZ[f].cochos=S.FAZ[f].cochos.filter(x=>x!==c);salvar();rFazCfg();}
-function rUcfg(){const c=document.getElementById('ucfg-l');if(!c)return;c.innerHTML=S.US.map((u,i)=>{const fazOpts=Object.keys(S.FAZ).map(f=>`<option value="${f}" ${u.fs.includes(f)?'selected':''}>${f}</option>`).join('');return`<div class="ucfg"><div style="display:flex;align-items:center;gap:9px;margin-bottom:7px"><div class="av ${u.c}" style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px">${u.i}</div><div style="flex:1;cursor:pointer" onclick="tUp(${i})"><div style="font-size:13px;font-weight:700">${u.n}</div><div style="font-size:11px;color:#888">${u.fs.length?'🏠 '+u.fs.join(' · '):'Todas as fazendas'}</div></div><div style="display:flex;gap:5px"><span onclick="editUser(${i})" style="font-size:11px;background:#E6F1FB;color:#0C447C;padding:3px 8px;border-radius:8px;cursor:pointer">✏️</span>${i>0?`<span onclick="delUser(${i})" style="font-size:11px;background:#FCEBEB;color:#CC2200;padding:3px 8px;border-radius:8px;cursor:pointer">🗑</span>`:''}<span onclick="tUp(${i})" style="color:#888;padding:3px 4px;cursor:pointer">▾</span></div></div><div id="up-${i}" style="display:none;border-top:1px solid #eee;padding-top:9px"><div class="prow"><span style="font-size:13px;font-weight:600">🔑 PIN</span><div style="display:flex;gap:6px;align-items:center"><input type="password" style="width:90px;letter-spacing:4px;font-size:16px;font-weight:700;text-align:center;padding:5px;border:1px solid #ddd;border-radius:8px" id="pin-u-${i}" value="" placeholder="••••" maxlength="4"><button class="savb" onclick="salvarPin(${i})">Salvar</button></div></div><div class="prow"><span>🏠 Fazenda</span><select style="width:170px" onchange="trocarFaz(${i},this.value)"><option value="">Todas</option>${fazOpts}</select></div><div class="prow"><span>👤 Perfil</span><select style="width:140px" onchange="trocarRole(${i},this.value)"><option ${u.r==='Consultor'?'selected':''}>Consultor</option><option ${u.r==='Dono'?'selected':''}>Dono</option><option ${u.r==='Vaqueiro'?'selected':''}>Vaqueiro</option><option ${u.r==='Cantina'?'selected':''}>Cantina</option></select></div>${Object.entries(PL).map(([k,l])=>`<div class="prow"><span>${l}</span><div class="sw ${u.p[k]?'on':''}" onclick="tPerm(${i},'${k}')"><div class="swk"></div></div></div>`).join('')}</div></div>`;}).join('');}
+function rUcfg(){const c=document.getElementById('ucfg-l');if(!c)return;c.innerHTML=S.US.map((u,i)=>{const fazOpts=Object.keys(S.FAZ).map(f=>`<option value="${f}" ${u.fs.includes(f)?'selected':''}>${f}</option>`).join('');return`<div class="ucfg"><div style="display:flex;align-items:center;gap:9px;margin-bottom:7px"><div class="av ${u.c}" style="width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:11px">${u.i}</div><div style="flex:1;cursor:pointer" onclick="tUp(${i})"><div style="font-size:13px;font-weight:700">${u.n}</div><div style="font-size:11px;color:#888">${u.fs.length?'🏠 '+u.fs.join(' · '):'Todas as fazendas'}</div></div><div style="display:flex;gap:5px"><span onclick="editUser(${i})" style="font-size:11px;background:#E6F1FB;color:#0C447C;padding:3px 8px;border-radius:8px;cursor:pointer">✏️</span>${i>0?`<span onclick="delUser(${i})" style="font-size:11px;background:#FCEBEB;color:#CC2200;padding:3px 8px;border-radius:8px;cursor:pointer">🗑</span>`:''}<span onclick="tUp(${i})" style="color:#888;padding:3px 4px;cursor:pointer">▾</span></div></div><div id="up-${i}" style="display:none;border-top:1px solid #eee;padding-top:9px"><div class="prow"><span>🏠 Fazenda</span><select style="width:170px" onchange="trocarFaz(${i},this.value)"><option value="">Todas</option>${fazOpts}</select></div><div class="prow"><span>👤 Perfil</span><select style="width:140px" onchange="trocarRole(${i},this.value)"><option ${u.r==='Consultor'?'selected':''}>Consultor</option><option ${u.r==='Dono'?'selected':''}>Dono</option><option ${u.r==='Vaqueiro'?'selected':''}>Vaqueiro</option><option ${u.r==='Cantina'?'selected':''}>Cantina</option></select></div>${Object.entries(PL).map(([k,l])=>`<div class="prow"><span>${l}</span><div class="sw ${u.p[k]?'on':''}" onclick="tPerm(${i},'${k}')"><div class="swk"></div></div></div>`).join('')}</div></div>`;}).join('');}
 function tUp(i){const d=document.getElementById('up-'+i);d.style.display=d.style.display==='none'?'block':'none';}
 function tPerm(i,p){S.US[i].p[p]=S.US[i].p[p]?0:1;salvar();rUcfg();}
 function salvarPin(i){const v=(document.getElementById('pin-u-'+i)||{}).value;if(v.length!==4||!/^\d{4}$/.test(v)){alert('PIN deve ter 4 números.');return;}S.US[i].pin=_pinHash(v);salvar();alert('✅ PIN salvo!');}
