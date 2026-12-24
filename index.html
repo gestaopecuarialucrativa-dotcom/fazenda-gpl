@@ -314,7 +314,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
 <div class="fx-off"></div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 24/12/2026 v7.112</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 24/12/2026 v7.113</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -342,7 +342,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div id="home-prev" style="display:none"></div>
 <div id="home-mapa-card" style="margin-bottom:12px;border-radius:12px;overflow:hidden;box-shadow:0 2px 8px rgba(0,0,0,.1)">
   <div onclick="sp('mapa',true,'home')" style="background:linear-gradient(135deg,#1a5c10,#2d7a1f);padding:8px 12px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;-webkit-tap-highlight-color:transparent">
-    <div style="color:#fff;font-size:13px;font-weight:700">🗺️ Gado no Campo</div><div style="color:rgba(255,255,255,.55);font-size:10px">Toque para abrir mapa ›</div>
+    <div style="color:#fff;font-size:13px;font-weight:700">Gado no Campo</div>
     <div style="color:#A5D6A7;font-size:11px;font-weight:600" id="home-mapa-resumo">–</div>
   </div>
   <div id="home-mapa-wrap" style="position:relative;min-height:220px;background:#2d5a1b">
@@ -1145,6 +1145,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div id="pg-mapa" class="pg" style="display:none">
 <div id="mapa-wrap-main" style="position:relative;width:100%;border-radius:12px;overflow:hidden;background:#2d5a1b;user-select:none">
   <!-- Imagem com pointer-events desabilitado -->
+  <div style="position:relative">
   <img id="mapa-img-sat" 
     src="https://gestaopecuarialucrativa-dotcom.github.io/fazenda-gpl/mapa.jpeg" 
     style="width:100%;height:auto;display:block;opacity:0.9;pointer-events:none;-webkit-user-drag:none"
@@ -1153,8 +1154,9 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
     onerror="this.style.minHeight='340px';this.style.background='#3a6b25';this.removeAttribute('src')">
   <!-- Container de pins ACIMA da imagem -->
   <div id="mapa-pins-main" style="position:absolute;top:0;left:0;width:100%;height:100%;z-index:20;pointer-events:none"></div>
-  <!-- Barra inferior -->
-  <div style="position:absolute;bottom:0;left:0;right:0;background:rgba(0,0,0,0.55);padding:6px 10px;display:flex;align-items:center;gap:8px;z-index:30">
+  </div>
+  <!-- Barra inferior (v7.113: embaixo do mapa, não por cima) -->
+  <div style="background:#1f3a22;padding:6px 10px;display:flex;align-items:center;gap:8px;z-index:30">
     <span style="font-size:11px;color:#A5D6A7;font-weight:600" id="mapa-main-resumo">Toque em qualquer piquete</span>
     <button id="btn-mapa-editor" onclick="_abrirEditor()" style="display:none;background:#FF6F00;color:#fff;border:none;border-radius:14px;padding:5px 12px;font-size:11px;font-weight:700;cursor:pointer">✏️ Editor</button>
     <button onclick="abrirSelPiquete('main')" style="margin-left:auto;background:#1B5E20;color:#fff;border:1.5px solid #4CAF50;border-radius:14px;padding:5px 14px;font-size:12px;font-weight:700;cursor:pointer;touch-action:manipulation">+ Alocar</button>
@@ -1986,8 +1988,8 @@ function rHomeMapa(){
   if(!S.MAPA_ALOC) S.MAPA_ALOC={};
   var lotes = S.LOTES||[];
   var totalAnim=0, lotesAtivos=0, _vistos={};
-
-  MAPA_AREAS.forEach(function(a){
+  if(_mapaTemPol()) _mapaAceso(cont,function(a,l){ aoClicarNoLoteDoMapa(a.label,l.nome,'home'); },false).forEach(function(c){ if(!_vistos[c.l.nome]){ _vistos[c.l.nome]=1; totalAnim+=c.l.qtd||0; lotesAtivos++; } });
+  else MAPA_AREAS.forEach(function(a){
     var aloc = S.MAPA_ALOC[a.id];
     var lote = aloc ? lotes.find(function(l){return l.nome===aloc;}) : null;
     var qtd  = lote ? (lote.qtd||0) : 0;
@@ -2023,7 +2025,7 @@ function rHomeMapa(){
     cont.appendChild(pin);
   });
 
-  if(resumo) resumo.textContent = lotesAtivos ? lotesAtivos+' lote(s) · '+totalAnim+' animais' : 'Nenhum lote alocado';
+  if(resumo) resumo.textContent = lotesAtivos ? lotesAtivos+(lotesAtivos>1?' lotes · ':' lote · ')+totalAnim+' animais ›' : 'Abrir mapa ›';
   try{ _mudCardDesfazer(); }catch(e){}
   try{ _chuvaCard(); _chuvaCarregar(); }catch(e){}
   try{ _prevCard(); _prevCarregar(); }catch(e){}
@@ -9535,6 +9537,36 @@ var MAPA_AREAS = [
 
 var mapaAreaAtual = null;
 
+// v7.113: contorno de cada pasto da Estrela, tirado das cercas do mapa.jpeg (991×832). SÓ DESENHO — não entra em hectare nem em conta.
+// Se trocar o mapa.jpeg, tem que refazer. Fazenda sem contorno (Canaã) continua com o pin antigo.
+var MAPA_POL={M01P01:"308,258 296,261 297,271 301,275 301,287 297,292 282,293 268,321 265,335 245,357 245,392 257,445 263,445 379,365 379,355 373,354 371,328 364,328 361,332 348,331 350,310 310,274",M01P02:"242,387 224,378 217,378 211,383 198,383 186,376 168,373 68,416 68,423 115,517 126,517 182,502 256,449",M01P03:"261,452 253,452 182,503 119,519 119,527 156,602 166,599 226,547 250,546 272,537 279,530 276,506 258,505 257,488 270,485",M01P04:"286,531 279,531 272,538 250,547 226,548 160,605 160,613 180,657 194,655 314,611 312,598",M01P05:"404,464 394,465 326,498 321,504 292,515 288,520 282,520 282,528 289,534 316,608 336,607 340,616 348,616 354,609 356,598 444,564 444,558",M01P06:"258,449 382,368 402,462 318,502 290,512 290,482 270,482",M02P01:"445,566 419,573 358,598 353,613 342,619 356,673 354,705 385,705 412,690 507,684 507,677",M02P02:"336,607 316,610 184,659 184,666 210,721 227,721 287,709 322,715 325,709 353,705 356,675",M02P03:"393,823 367,725 366,708 340,707 325,711 322,715 310,715 299,709 216,724 217,734 228,753 301,806",M02P04:"511,686 412,691 390,704 369,704 367,723 397,831 405,831 406,824 435,820 488,793 514,773 538,737 538,731",M03P01:"523,400 679,331 670,370 653,440 608,478 592,490 568,494 505,410",M03P02:"384,350 392,340 428,331 568,497 572,507 445,564 403,460",M03P03:"447,563 574,508 574,732 538,735 480,630",M03P04:"575,524 575,722 605,723 614,730 630,753 651,766 662,765 676,751 692,751 702,765 711,765 715,761 715,755 598,551 581,524",M03P05:"580,520 610,478 717,522 750,572 822,608 865,610 780,690 768,722 718,760",M04P01:"843,228 927,208 962,268 978,366 930,390 865,398 838,395 842,375 832,372",M04P02:"694,235 843,228 832,372 812,370 808,392 674,368",M04P03:"612,480 653,440 674,368 779,388 822,400 820,605 750,570 717,522",M04P04:"822,400 880,397 930,390 978,366 978,430 965,500 935,568 890,605 820,606",M05P01:"442,106 455,102 510,186 507,205 500,300 495,372 487,388 484,394 428,327 440,260",M05P02:"507,205 527,202 560,226 592,258 645,278 645,294 679,330 523,400 497,374 502,290",M05P03:"455,102 500,75 508,58 502,40 515,26 540,50 530,65 612,172 641,192 692,222 690,270 679,325 645,292 645,278 592,258 560,226 527,200 510,186",PA01:"40,58 40,66 81,63 106,84 221,128 259,138 258,74 241,30 240,16 60,20",PA02:"38,69 23,167 12,300 13,313 64,414 79,411 166,373 186,375 200,383 228,379 236,385 243,385 244,357 264,335 267,321 283,291 283,271 293,268 291,252 282,244 258,199 258,141 106,85 80,63",PA03:"240,17 450,17 443,50 442,110 333,234 332,208 318,193 312,222 290,252 262,205 259,110",PA04:"442,112 440,250 428,328 392,336 368,311 356,314 337,283 322,268 318,252",PA08:"452,15 449,48 459,47 461,42 472,39 476,33 485,30 515,27 557,77 569,79 577,87 582,107 596,117 618,158 631,173 646,184 679,185 680,191 684,191 688,198 695,198 696,159 682,158 679,108 676,95 664,74 664,61 656,61 647,48 641,48 638,44 642,16 576,13",PA09:"816,13 645,15 645,21 663,37 663,47 669,48 670,61 689,79 692,146 697,162 724,156 771,136 866,105 866,98 849,66",PA10:"924,200 872,108 862,107 706,162 705,169 711,173 723,174 724,191 710,223 694,224 694,234 844,226 924,206"}, MAPA_POL_W=991, MAPA_POL_H=832;
+function _mapaTemPol(){ return FAZ_ATIVA==='Fazenda Estrela'; }
+// acende o pasto com gado, apaga um pouco o resto e põe a etiqueta pequena embaixo do número. toque(area, lote) = o que fazer no toque
+function _mapaAceso(cont, toque, tocaVazio){
+  var ns='http://www.w3.org/2000/svg', com=[], lotes=S.LOTES||[], al=S.MAPA_ALOC||{};
+  MAPA_AREAS.forEach(function(a){ var l=al[a.id]?lotes.find(function(x){return x.nome===al[a.id];}):null; if(l&&(l.qtd||0)>0) com.push({a:a,l:l}); });
+  var id='mk-'+cont.id, g=function(t,at){ var e=document.createElementNS(ns,t); Object.keys(at).forEach(function(k){e.setAttribute(k,at[k]);}); return e; };
+  var svg=g('svg',{viewBox:'0 0 '+MAPA_POL_W+' '+MAPA_POL_H,preserveAspectRatio:'none'}); svg.style.cssText='position:absolute;inset:0;width:100%;height:100%;pointer-events:none';
+  var mk=g('mask',{id:id}); mk.appendChild(g('rect',{width:MAPA_POL_W,height:MAPA_POL_H,fill:'#fff'}));
+  com.forEach(function(c){ if(MAPA_POL[c.a.id]) mk.appendChild(g('polygon',{points:MAPA_POL[c.a.id],fill:'#000'})); }); svg.appendChild(mk);
+  if(com.length) svg.appendChild(g('rect',{width:MAPA_POL_W,height:MAPA_POL_H,fill:'#0c160e',opacity:'.42',mask:'url(#'+id+')'}));
+  var area=function(a,l){ if(!MAPA_POL[a.id]) return; var at={points:MAPA_POL[a.id],fill:'#fff','fill-opacity':l?'.10':'0','data-area':a.id}; if(l){ at.stroke='#fff'; at['stroke-width']='7'; at['stroke-linejoin']='round'; }
+    var e=g('polygon',at); e.style.cssText='pointer-events:all;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation'; e.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); toque(a,l); }); svg.appendChild(e); };
+  if(tocaVazio) MAPA_AREAS.forEach(function(a){ if(!com.some(function(c){return c.a.id===a.id;})) area(a,null); });
+  com.forEach(function(c){ area(c.a,c.l); });
+  cont.appendChild(svg);
+  var W=cont.offsetWidth, H=cont.offsetHeight;
+  com.forEach(function(c){
+    var p=_coordArea(c.a), b=document.createElement('button'); b.type='button';
+    b.style.cssText='position:absolute;pointer-events:auto;z-index:9;background:#fff;border:none;border-radius:7px;padding:2px 6px;white-space:nowrap;box-shadow:0 1px 4px rgba(0,0,0,.45);font:10px/1.35 system-ui,sans-serif;color:#4b5a4f;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation';
+    var n=document.createElement('span'); n.textContent=String(c.l.nome).replace(/^Lote\s+(?=[A-Za-zÀ-ú])/,'')+' '; var q=document.createElement('b'); q.style.cssText='font-size:12px;color:#12351a'; q.textContent=c.l.qtd; b.appendChild(n); b.appendChild(q);
+    b.addEventListener('click',function(ev){ ev.preventDefault(); ev.stopPropagation(); toque(c.a,c.l); });
+    cont.appendChild(b);
+    var w=b.offsetWidth, h=b.offsetHeight;
+    b.style.left=Math.max(2,Math.min(W-w-2,p.x/100*W-w/2))+'px'; b.style.top=Math.max(2,Math.min(H-h-2,p.y/100*H+10))+'px';
+  });
+  return com;
+}
 function _renderPinsNoContainer(contId, resumoId){
   var cont = document.getElementById(contId);
   if(!cont) return;
@@ -9547,6 +9579,11 @@ function _renderPinsNoContainer(contId, resumoId){
   var lotes = S.LOTES||[];
   var ocupados=0;
   cont.innerHTML='';
+  if(_mapaTemPol()){
+    var _nc=_mapaAceso(cont,function(a,l){ if(l) aoClicarNoLoteDoMapa(a.label,l.nome,'mapa'); else abrirMapaModal(a,contId); },true).length, _rs=document.getElementById(resumoId);
+    if(_rs) _rs.textContent=_nc?_nc+(_nc>1?' pastos':' pasto')+' com gado':'Toque em qualquer pasto para alocar gado';
+    return;
+  }
 
   // O container tem pointer-events:none, mas cada botão tem pointer-events:auto
   MAPA_AREAS.forEach(function(a){
@@ -15262,7 +15299,9 @@ function _cliqueMapaHandler(e){
   if(!_editorAreaId) return; // precisa ter um piquete selecionado
   var wrap = document.getElementById('mapa-wrap-main');
   if(!wrap) return;
-  var rect = wrap.getBoundingClientRect();
+  if(e.target&&e.target.closest&&e.target.closest('button')) return;
+  var rect = (document.getElementById('mapa-pins-main')||wrap).getBoundingClientRect();   // v7.113: mede só o mapa, sem a barra de baixo
+  if((e.touches?e.touches[0].clientY:e.clientY)>rect.bottom) return;
   var px = e.touches ? e.touches[0].clientX : e.clientX;
   var py = e.touches ? e.touches[0].clientY : e.clientY;
   var x = Math.round(((px - rect.left) / rect.width) * 100);
