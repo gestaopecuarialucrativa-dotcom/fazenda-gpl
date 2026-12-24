@@ -311,7 +311,7 @@ select:focus,input:focus{outline:2px solid #2d7a1f;border-color:#2d7a1f}
 <div class="sdot" id="sdot"></div>
 <div class="upill" onclick="doLogout()">⏻ <span id="un"></span></div>
 </div>
-<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 21/12/2026 v7.110</div>
+<div id="ver-banner" style="display:none;background:#FF6F00;color:#fff;text-align:center;font-size:10px;padding:3px;font-weight:700">BUILD 23/12/2026 v7.111</div>
 <div class="tabs" id="tabs" style="display:none"></div>
 
 <!-- HOME -->
@@ -3683,36 +3683,18 @@ function getFazGasUrl(faz){
   return S.cfgGS||'';
 }
 function _uid(){return 'u'+Date.now().toString(36)+Math.random().toString(36).slice(2,8);}
+// v7.111: GUARDA PRIMEIRO, ENVIA DEPOIS. O lançamento entra na fila do celular antes de sair e só é apagado
+// quando a planilha confirma. O uid faz a planilha recusar repetido, então reenviar não duplica.
 function enviarDado(d){
   if(!d||!d.tipo)return;
-  // uid único para o backend recusar duplicados (proteção contra reenvio por oscilação de internet)
   if(!d.uid){ d.uid=_uid(); }
   var r=Object.assign({},d,{timestamp:new Date().toISOString()});
-  if(navigator.onLine&&S.cfgGS){
-    var url=getFazGasUrl(d.faz||'');
-    var cbN='_ed_'+Date.now()+'_'+Math.floor(Math.random()*9999);
-    var s=document.createElement('script');
-    s.src=url+'?data='+encodeURIComponent(JSON.stringify(r))+'&callback='+cbN+'&t='+Date.now();
-    window[cbN]=function(resp){
-      delete window[cbN];
-      if(s.parentNode)s.parentNode.removeChild(s);
-      // Verifica se o backend sinalizou erro — se sim, coloca na fila para reenvio
-      var respStr=typeof resp==='string'?resp:(resp?JSON.stringify(resp):'');
-      if(respStr && respStr.indexOf('erro:')===0){
-        console.warn('enviarDado: backend retornou erro, colocando na fila. Resp:', respStr);
-        S.queue.push(r); salvar();
-      }
-      atualizarSync();
-    };
-    s.onerror=function(){
-      delete window[cbN];
-      if(s.parentNode)s.parentNode.removeChild(s);
-      S.queue.push(r);salvar();atualizarSync();
-    };
-    document.body.appendChild(s);
-  } else {
-    S.queue.push(r);salvar();atualizarSync();
-  }
+  S.queue=S.queue||[];
+  // cadastro de produto/feno manda o valor inteiro: só o mais novo interessa
+  if(r.tipo==='estoque_set'||r.tipo==='feno_set') S.queue=S.queue.filter(function(q){ return !(q.tipo===r.tipo&&(q.produto||q.tipo_feno)===(r.produto||r.tipo_feno)&&(q.faz||'')===(r.faz||'')); });
+  if(!S.queue.some(function(q){ return q.uid===r.uid&&q.tipo===r.tipo; })) S.queue.push(r);
+  salvarLocal(); atualizarSync();
+  if(navigator.onLine&&S.cfgGS) syncAgora('mudo');
 }
 function baixar(lista,dt,loc){lista.forEach(x=>{if(x.p&&S.EST[x.p]&&x.q>0){S.EST[x.p].q=Math.max(0,parseFloat((S.EST[x.p].q-x.q).toFixed(2)));S.mEst.push({p:x.p,q:x.q,u:S.EST[x.p].u,t:'saida',dt,loc});}});salvar();}
 // Envia UM produto do estoque para a planilha pelo MESMO caminho do trato
@@ -5751,91 +5733,86 @@ function fecharQR(){document.getElementById('qr-modal').classList.remove('open')
 
 // ═══ SYNC ═══
 function atualizarSync(){const dot=document.getElementById('sdot');if(!navigator.onLine){if(dot)dot.className='sdot';}else if(S.queue.length>0){if(dot)dot.className='sdot sy';}else{if(dot)dot.className='sdot on';}const pl=document.getElementById('pend-list');if(pl)pl.innerHTML=S.queue.length?S.queue.map(r=>`<div class="ri"><div class="rt"><span class="rn">${r.tipo} <span class="bdg ba">pendente</span></span></div><div class="rd">${r.dt||'—'} · ${r.faz||''}</div></div>`).join(''):'<div style="font-size:12px;color:#888;text-align:center;padding:12px">Nenhum dado pendente. ✅</div>';try{ if(CU&&CU.r==='Vaqueiro') rVaqueiroPainel(); }catch(e){}}
+// Modos: vazio = botão (mostra aviso) · true = aviso discreto · 'auto' = de tempo em tempo, só avisa quando deu certo · 'mudo' = não avisa nada
+var _sincRec=[], _sincRod=false, _sincDepois=null, _sincEsp={};   // _sincEsp: espera de cada item que falhou (30 s, 1 min, 2 min… até 10 min)
+// _sincRec: confirmados agora há pouco — se a planilha foi lida um instante antes, eles não somem da tela
+function _filaTira(uid){ var x=(S.queue||[]).filter(function(q){ return q.uid===uid; })[0]; if(x&&!x._acao){ _sincRec=_sincRec.filter(function(z){ return Date.now()-z.t<180000; }); _sincRec.push({t:Date.now(),r:x}); } S.queue=(S.queue||[]).filter(function(q){ return q.uid!==uid; }); delete _sincEsp[uid]; salvarLocal(); }
 function syncAgora(silencioso){
+  var quieto=(silencioso==='auto'||silencioso==='mudo');
   if(!navigator.onLine){
     if(!silencioso) alert('❌ Sem internet. Seus dados estão guardados no celular e serão enviados automaticamente quando você tiver sinal.');
     return;
   }
   if(!S.cfgGS){ if(!silencioso) alert('Configure o Apps Script primeiro.'); return;}
+  S.queue=S.queue||[];
   if(!S.queue.length){
     if(!silencioso) alert('✅ Nenhum dado pendente. Tudo sincronizado!');
     return;
   }
-  var total=S.queue.length;
+  if(_sincRod){ // um envio por vez: dois juntos podiam tirar da fila o item errado
+    if(!silencioso) alert('⏳ Já está enviando. Aguarde um pouco.');
+    else if(silencioso===true||_sincDepois===null) _sincDepois=silencioso;
+    return;
+  }
+  var agora=Date.now(), semUid=false;
+  S.queue.forEach(function(q){ if(q&&!q.uid){ q.uid=_uid(); semUid=true; } }); if(semUid) salvarLocal();
+  var ids=S.queue.filter(function(q){ return q&&(!quieto||!_sincEsp[q.uid]||_sincEsp[q.uid].t<=agora); }).map(function(q){ return q.uid; });
+  if(!ids.length) return;
+  _sincRod=true;
   var enviados=0, erros=0;
-  function next(i){
-    if(i<0){
-      salvar();atualizarSync();
-      if(silencioso){
-        // pagamento/ação em segundo plano: feedback discreto
-        if(erros===0){
-          showOk('\u2705 Confirmado na planilha.');
-        } else {
-          var _m = _syncErroDetalhe || 'n\u00e3o confirmado';
-          showOk('\u26a0\ufe0f '+erros+' n\u00e3o confirmado(s): '+_m+'. Vai tentar de novo sozinho.','#B7791F');
-        }
-        _syncErroDetalhe='';
-        return;
-      }
-      if(erros===0){
-        alert('✅ Dados salvos com sucesso na planilha! ('+enviados+' registro(s) enviado(s))');
-      } else {
+  function fim(){
+    _sincRod=false;
+    if(quieto) salvarLocal(); else salvar();
+    atualizarSync();
+    var dep=_sincDepois; _sincDepois=null;
+    if(silencioso==='auto'){ if(enviados>0&&!erros) showOk('✅ Confirmado na planilha.'); }
+    else if(silencioso===true){
+      if(erros===0) showOk('✅ Confirmado na planilha.');
+      else showOk('⚠️ '+erros+' não confirmado(s): '+(_syncErroDetalhe||'não confirmado')+'. Vai tentar de novo sozinho.','#B7791F');
+    } else if(!silencioso){
+      if(erros===0) alert('✅ Dados salvos com sucesso na planilha! ('+enviados+' registro(s) enviado(s))');
+      else {
         var _lst=(S.queue||[]).slice(0,8).map(function(q){ return '• '+(q._acao==='atualizar_diaria'?'Pagamento diária':(q.tipo||'lançamento'))+' '+(q.n||q.lote||'')+' '+String(q.dt||'').split('-').reverse().join('/'); }).join('\n');
         alert('⚠️ '+enviados+' enviado(s), '+erros+' não confirmado(s) pela planilha'+(_syncErroDetalhe?' ('+_syncErroDetalhe+')':'')+'.\n\n'+_lst+((S.queue||[]).length>8?'\n… e mais '+((S.queue||[]).length-8):'')+'\n\nFicam guardados e o app tenta de novo sozinho.');
-        _syncErroDetalhe='';
       }
-      return;
     }
-    var reg=S.queue[i];
-    var url=getFazGasUrl((reg||{}).faz||'');
-    var cbN='_sq_'+Date.now()+'_'+i;
-    var s=document.createElement('script');
-    // Item de AÇÃO (ex: atualizar_diaria) vai pelo caminho acao=; lançamento vai por data=
-    if(reg&&reg._acao){
+    _syncErroDetalhe='';
+    if(dep!==null) setTimeout(function(){ syncAgora(dep); },50);
+  }
+  function next(i){
+    if(i>=ids.length||!navigator.onLine){ erros+=Math.max(0,ids.length-i); fim(); return; }
+    var uid=ids[i], reg=(S.queue||[]).filter(function(q){ return q.uid===uid; })[0];
+    if(!reg){ next(i+1); return; }   // já saiu da fila
+    var url=getFazGasUrl(reg.faz||''), cbN='_sq_'+Date.now()+'_'+Math.floor(Math.random()*99999), s=document.createElement('script'), feito=false;
+    if(reg._acao){
       var _regEnv=Object.assign({},reg); delete _regEnv._acao;
       s.src=url+'?acao='+encodeURIComponent(reg._acao)+'&data='+encodeURIComponent(JSON.stringify(_regEnv))+'&callback='+cbN+'&t='+Date.now();
     } else {
       s.src=url+'?data='+encodeURIComponent(JSON.stringify(reg))+'&callback='+cbN+'&t='+Date.now();
     }
-    var tmout=setTimeout(function(){
-      erros++;
-      delete window[cbN];
+    function acaba(ok,det){
+      if(feito) return; feito=true; clearTimeout(tmout);
+      window[cbN]=function(){ try{ delete window[cbN]; }catch(e){} };   // resposta atrasada não dá erro
       if(s.parentNode)s.parentNode.removeChild(s);
-      next(i-1);
-    },30000); // v7.84: trato/mudança gravam e mandam aviso antes de responder (passa de 10 s) — com 10 s o app desistia e dizia "não confirmado" mesmo gravado
+      if(ok){ enviados++; _filaTira(uid); }
+      else { erros++; _syncErroDetalhe=det||'não confirmado'; var e=_sincEsp[uid]||{n:0}; e.n++; e.t=Date.now()+Math.min(600000,30000*Math.pow(2,e.n-1)); _sincEsp[uid]=e; }
+      next(i+1);
+    }
+    var tmout=setTimeout(function(){ acaba(false,'a planilha demorou'); },45000);
     window[cbN]=function(resp){
-      clearTimeout(tmout);
-      delete window[cbN];
-      if(s.parentNode)s.parentNode.removeChild(s);
-      // LÊ a resposta do backend. Ação (ex: atualizar_diaria) devolve {ok:true/false}.
-      // Se o backend não achou a linha, NÃO é sucesso: mantém na fila e conta erro.
-      var okBackend = true;
-      if(reg && reg._acao){
-        // resp pode ser objeto {ok:...} ou texto; trata os dois
-        if(resp && typeof resp==='object' && resp.ok===false) okBackend=false;
-        if(typeof resp==='string' && resp.indexOf('false')>=0) okBackend=false;
-      }
-      if(okBackend){
-        enviados++;
-        S.queue.splice(i,1);
-        salvar();
-      } else {
-        erros++;
-        _syncErroDetalhe = (resp && resp.msg) ? resp.msg : 'não encontrada na planilha';
-        // mantém na fila pra tentar de novo — NÃO remove
-      }
-      next(i-1);
+      var t=typeof resp==='string'?resp:'', ok=true, det='';
+      if(/^\s*erro/i.test(t)){ ok=false; det='a planilha deu erro'; }          // antes contava como enviado e apagava
+      if(reg._acao){
+        if(resp && typeof resp==='object' && resp.ok===false){ ok=false; det=resp.msg||'não encontrada na planilha'; }
+        if(t.indexOf('false')>=0){ ok=false; det='não encontrada na planilha'; }
+      } else if(resp && typeof resp==='object' && resp.ok===false && resp.erro){ ok=false; det=resp.erro; }
+      acaba(ok,det);
     };
-    s.onerror=function(){
-      erros++;
-      clearTimeout(tmout);
-      delete window[cbN];
-      if(s.parentNode)s.parentNode.removeChild(s);
-      next(i-1);
-    };
+    s.onload=function(){ setTimeout(function(){ acaba(false,'o Google não respondeu direito'); },400); };   // veio página de erro no lugar da resposta
+    s.onerror=function(){ acaba(false,'a internet falhou'); };
     document.body.appendChild(s);
   }
-  next(S.queue.length-1);
+  next(0);   // do mais antigo pro mais novo: mudança de pasto depende da ordem
 }
 
 // ═══════════════════════════════════════════════════════════════
@@ -5931,7 +5908,9 @@ function envCtNovo(){
     dt:   dt,
     det:  det,
     total: total,
+    uid: _uid(),
     _enviado: false,
+    _offline: true,   // v7.111: pendente até a planilha confirmar
     _ts: Date.now()
   };
 
@@ -5972,11 +5951,12 @@ function envCtNovo(){
     _mostrarPlanoBCantina(true);
     ctReset(); ctCalRender();
   }, 30000);
-  window[cbN] = function(){
+  window[cbN] = function(resp){
+    if(/^\s*erro/i.test(typeof resp==='string'?resp:'')){ s.onerror(); return; }
     clearTimeout(tmout);
     delete window[cbN]; if(s.parentNode) s.parentNode.removeChild(s);
     if(btn){ btn.disabled=false; btn.textContent='🏪 Enviar cantina'; }
-    reg._enviado = true; salvar();
+    reg._enviado = true; reg._offline = false; salvar();
     _ctStatusMsg('✅ Dados salvos com sucesso na planilha!', '#1B5E20');
     _mostrarPlanoBCantina(false);
     showOk('ok-ct');
@@ -6056,7 +6036,7 @@ function sincronizarDadosCantina(){
     var s = document.createElement('script');
     s.src = url+'?data='+encodeURIComponent(JSON.stringify(r))+'&callback='+cbN+'&t='+Date.now();
     var tmout = setTimeout(function(){ err++; delete window[cbN]; if(s.parentNode)s.parentNode.removeChild(s); prox(i+1); }, 30000);
-    window[cbN] = function(){ env++; r._enviado=true; salvar(); clearTimeout(tmout); delete window[cbN]; if(s.parentNode)s.parentNode.removeChild(s); prox(i+1); };
+    window[cbN] = function(resp){ if(/^\s*erro/i.test(typeof resp==='string'?resp:'')){ s.onerror(); return; } env++; r._enviado=true; r._offline=false; salvar(); clearTimeout(tmout); delete window[cbN]; if(s.parentNode)s.parentNode.removeChild(s); prox(i+1); };
     s.onerror  = function(){ err++; clearTimeout(tmout); delete window[cbN]; if(s.parentNode)s.parentNode.removeChild(s); prox(i+1); };
     document.body.appendChild(s);
   }
@@ -9012,7 +8992,7 @@ function pdfModalImprimir(){
 }
 // ══════════════════════
 var _syncErroDetalhe=''; // v7.68: era lida antes de existir e travava o aviso de erro do envio
-function initSync(){atualizarSync();window.addEventListener('online',()=>{atualizarSync();if(S.queue.length>0)syncAgora(true);});window.addEventListener('offline',()=>atualizarSync());setInterval(()=>{if(navigator.onLine&&S.queue.length>0&&S.cfgGS)syncAgora();},30000);}
+function initSync(){atualizarSync();window.addEventListener('online',()=>{atualizarSync();if(S.queue.length>0)syncAgora(true);});window.addEventListener('offline',()=>atualizarSync());setInterval(()=>{if(S.queue.length>0){if(navigator.onLine&&S.cfgGS)syncAgora('auto');atualizarSync();}},30000);document.addEventListener('visibilitychange',()=>{if(!document.hidden&&navigator.onLine&&S.queue.length>0)syncAgora('auto');});setTimeout(()=>{if(navigator.onLine&&S.queue.length>0)syncAgora('auto');},4000);}
 
 // ═══ NUVEM ═══
 function updCloudStatus(st){const el=document.getElementById('cloud-status');if(!el)return;const M={saving:'Salvando...',loading:'Carregando...',ok:'Nuvem OK',err:(navigator.onLine?'Sem resposta':'Offline')};const txt=M[st]||'';el.textContent=txt;if(!txt){el.style.background='transparent';el.style.color='transparent';el.style.border='0';el.style.padding='0';return;}el.style.padding='2px 8px';el.style.borderRadius='10px';el.style.whiteSpace='nowrap';if(st==='err'){el.style.background='#FF6F00';el.style.color='#fff';el.style.border='0';}else if(st==='ok'){el.style.background='rgba(255,255,255,.18)';el.style.color='#fff';el.style.border='1px solid rgba(255,255,255,.25)';}else{el.style.background='rgba(255,255,255,.14)';el.style.color='#fff';el.style.border='0';}}
@@ -9162,6 +9142,7 @@ function carregarNuvem(cb){
   });
 }
 function _carregarNuvemReal(cb){
+  var _leuEm=Date.now();   // v7.111: só segura na tela o que foi confirmado DEPOIS que esta leitura começou
   if(!S.cfgGS||!navigator.onLine){if(cb)cb(false);return;}
   _nuvemCarregando=true;
   updCloudStatus('loading');
@@ -9266,7 +9247,22 @@ function _carregarNuvemReal(cb){
           try{
             var _uidsNuvem={}; (cfg.rT||[]).forEach(function(r){ if(r&&r.uid) _uidsNuvem[r.uid]=1; });
             (S.queue||[]).forEach(function(q){ if(q&&q.tipo==='mudanca_pasto'&&!(q.uid&&_uidsNuvem[q.uid])){ cfg.rT=(cfg.rT||[]).concat([Object.assign({},q,{_pendente:true})]); } });
-          }catch(_eq){ console.error('fila mudanca',_eq); }
+            // v7.111: trato, "não precisa", diária e feno que ainda estão na fila também continuam na tela (senão parece que sumiu e lança de novo)
+            var _tx=function(v){ return String(v==null?'':v).replace(/\s*\(\d+\s*animais\)\s*$/i,'').trim().toLowerCase(); }, _nu=function(v){ return (parseFloat(v)||0).toFixed(2); };
+            var _kp=function(r){ var d=String(r.dt||'').substring(0,10);
+              if(r.tipo==='trato') return 't|'+d+'|'+_tx(r.lote||r.co)+'|'+_tx(r.prod||r.pr)+'|'+_nu(r.qtd!=null?r.qtd:r.q);
+              if(r.tipo==='sem_trato') return 's|'+d+'|'+_tx(r.lote)+'|'+_tx(r.motivo);
+              if(r.tipo==='mudanca_pasto') return 'm|'+d+'|'+_tx(r.lote)+'|'+_feedNormArea(r.destino);
+              if(r.tipo==='diaria') return 'd|'+d+'|'+_tx(r.n)+'|'+_nu(r.v)+'|'+_tx(r.srv).replace(/\s+/g,' '); return ''; };
+            var _tem={}; (cfg.rT||[]).concat((cfg.rD||[]).map(function(r){ return Object.assign({},r,{tipo:'diaria'}); })).forEach(function(r){ var k=r&&_kp(r); if(k) _tem[k]=1; });
+            var _fenU={}; (cfg.mFeno||[]).forEach(function(m){ if(m&&m.uid) _fenU[m.uid]=1; });
+            var _rec=_sincRec.filter(function(z){ return z.t>=_leuEm; }).map(function(z){ return z.r; });
+            _rec.forEach(function(q){ if(q.tipo==='mudanca_pasto'&&!_tem[_kp(q)]&&cfg.rT) cfg.rT=cfg.rT.concat([Object.assign({},q,{_pendente:true})]); });
+            (S.queue||[]).concat(_rec).forEach(function(q){ if(!q||q._acao) return; var k=_kp(q), c=Object.assign({},q,{_pendente:true});
+              if((q.tipo==='trato'||q.tipo==='sem_trato')&&!_tem[k]&&cfg.rT) cfg.rT=cfg.rT.concat([c]);
+              else if(q.tipo==='diaria'&&!_tem[k]&&cfg.rD) cfg.rD=cfg.rD.concat([c]);
+              else if(q.tipo==='feno'&&!_fenU[q.uid]&&S.mFeno) S.mFeno=S.mFeno.filter(function(m){ return m.uid!==q.uid; }).concat([{tipo:q.tipo_feno,q:q.qtd_unid,kg:q.kg_feno,mov:'saida',lote:q.lote,pasto:q.pasto||'',resp:q.n||'',obs:q.obs||'',dt:q.dt,uid:q.uid,_pendente:true}]); });
+          }catch(_eq){ console.error('fila pendente',_eq); }
           // RECALCULAR MAPA_ALOC pelas movimentações reais (fonte de verdade)
           if(cfg.rT && cfg.rT.length>0){
             var movsSorted=cfg.rT.filter(function(r){return r.tipo==='mudanca_pasto'&&!r._apagado;});
@@ -13249,7 +13245,7 @@ function rVaqueiroPainel(){
   // na tela principal, junto do resto do que o vaqueiro olha todo dia.
   var offBanner=document.getElementById('vaq-offline-banner');
   if(offBanner){
-    var pend=(S.queue||[]).length;
+    var pend=(S.queue||[]).filter(function(q){ return !navigator.onLine||!q.timestamp||Date.now()-new Date(q.timestamp).getTime()>45000; }).length;
     if(!navigator.onLine){
       offBanner.style.display='block';
       offBanner.textContent='📡 Sem internet agora — os números aqui podem estar desatualizados. O que você lançar fica guardado no celular e envia sozinho quando voltar o sinal.'+(pend?' ('+pend+' aguardando envio)':'');
